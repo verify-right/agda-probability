@@ -236,3 +236,33 @@ module FloydSupportExample where
 
   collision : support 0 2 2 (suc zero , zero , _) ≡ 0 ∷ 1 ∷ []
   collision = refl
+
+-- Conditioning under two-sided domination: the Lemire-reduced weights
+-- (½, ¼, ¼) satisfy ¾·u ≤ w ≤ 3/2·u against u = uniform on Fin 3. With
+-- A = {0} and B = {0, 1}: Pr_w[A | B] = 2/3, Pr_u[A | B] = ½, and
+-- ¾·2/3 ≤ 3/2·½.
+module GivenDominated where
+  open import Probability.Conditional using (given-dominated)
+
+  private
+    isZero notTwo : Fin 3 → Bool
+    isZero zero = true
+    isZero _ = false
+    notTwo (suc (suc zero)) = false
+    notTwo _ = true
+
+    σ : ℚ
+    σ = + 3 / 4
+
+    above : ∀ i → σ Q.* weights (uniform 2) i Q.≤ weights reduced i
+    above zero = toWitness {a? = σ Q.* weights (uniform 2) zero QP.≤? weights reduced zero} _
+    above (suc zero) = toWitness {a? = σ Q.* weights (uniform 2) (suc zero) QP.≤? weights reduced (suc zero)} _
+    above (suc (suc zero)) = toWitness {a? = σ Q.* weights (uniform 2) (suc (suc zero)) QP.≤? weights reduced (suc (suc zero))} _
+
+  conditionals : (given (weights reduced) isZero notTwo ,′ given (weights (uniform 2)) isZero notTwo) ≡ (+ 2 / 3 ,′ ½)
+  conditionals = refl
+
+  transfer : σ Q.* given (weights reduced) isZero notTwo Q.≤ τ Q.* given (weights (uniform 2)) isZero notTwo
+  transfer = given-dominated (weights reduced) (weights (uniform 2)) σ τ isZero notTwo
+    (Distribution.nonneg reduced) (Distribution.nonneg (uniform 2))
+    (toWitness {a? = 0ℚ QP.≤? σ} _) (toWitness {a? = 0ℚ QP.≤? τ} _) above within

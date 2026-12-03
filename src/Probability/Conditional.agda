@@ -8,7 +8,7 @@ open import Data.Fin.Base using (Fin)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Bool.Base using (Bool; _∧_)
 import Data.Bool.Properties as BP
-open import Data.Rational.Base as ℚ using (ℚ; NonZero; 1/_)
+open import Data.Rational.Base as ℚ using (ℚ; NonZero; 1/_; 0ℚ)
 import Data.Rational.Properties as QP
 open import Relation.Nullary.Decidable using (does)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
@@ -43,6 +43,42 @@ total-probability-given : ∀ {n K} (w : Weights n) (A : Fin n → Bool) (part :
   Pr w A ≡ sum (λ k → given w A (block part k) {{nz k}} ℚ.* Pr w (block part k))
 total-probability-given {K = K} w A part nz = trans (total-probability w A part)
   (sum-cong-≋ {K} (λ k → sym (given-mul w A (block part k) {{nz k}})))
+
+-- Two-sided domination σ·v ≤ w ≤ τ·v (σ, τ ≥ 0) transfers to conditional
+-- probabilities: σ·Pr_w[A | B] ≤ τ·Pr_v[A | B]. So conditioning costs the
+-- factor τ/σ, not τ.
+given-dominated : ∀ {n} (w v : Weights n) (σ τ : ℚ) A B → Nonneg w → Nonneg v → 0ℚ ℚ.≤ σ → 0ℚ ℚ.≤ τ →
+  (∀ i → σ ℚ.* v i ℚ.≤ w i) → (∀ i → w i ℚ.≤ τ ℚ.* v i) →
+  .{{_ : NonZero (Pr w B)}} .{{_ : NonZero (Pr v B)}} →
+  σ ℚ.* given w A B ℚ.≤ τ ℚ.* given v A B
+given-dominated {n} w v σ τ A B nnw nnv σ≥0 τ≥0 low high =
+  QP.*-cancelʳ-≤-pos (Pr w B) {{QP.nonNeg∧nonZero⇒pos (Pr w B) {{ℚ.nonNegative (Pr-nonneg w B nnw)}}}} (begin
+    σ ℚ.* g ℚ.* b                ≡⟨ QP.*-assoc σ g b ⟩
+    σ ℚ.* (g ℚ.* b)              ≡⟨ cong (σ ℚ.*_) (given-mul w A B) ⟩
+    σ ℚ.* a                      ≤⟨ QP.*-monoˡ-≤-nonNeg σ {{ℚ.nonNegative σ≥0}} (dominated-Pr τ high (λ i → A i ∧ B i)) ⟩
+    σ ℚ.* (τ ℚ.* a′)             ≡⟨ cong (λ x → σ ℚ.* (τ ℚ.* x)) (sym (given-mul v A B)) ⟩
+    σ ℚ.* (τ ℚ.* (g′ ℚ.* b′))    ≡⟨ regroup σ τ g′ b′ ⟩
+    τ ℚ.* g′ ℚ.* (σ ℚ.* b′)      ≤⟨ QP.*-monoˡ-≤-nonNeg (τ ℚ.* g′) {{ℚ.nonNegative (nonneg-* τ≥0 g′≥0)}} (dominating-Pr σ low B) ⟩
+    τ ℚ.* g′ ℚ.* b               ∎)
+  where
+  open QP.≤-Reasoning
+  Pr-nonneg : ∀ (w : Weights n) A → Nonneg w → 0ℚ ℚ.≤ Pr w A
+  Pr-nonneg w A nn = E-nonneg nn (λ i → indicator-nonneg (A i))
+  a = Pr w (λ i → A i ∧ B i)
+  b = Pr w B
+  a′ = Pr v (λ i → A i ∧ B i)
+  b′ = Pr v B
+  g = given w A B
+  g′ = given v A B
+  nonneg-* : ∀ {x y} → 0ℚ ℚ.≤ x → 0ℚ ℚ.≤ y → 0ℚ ℚ.≤ x ℚ.* y
+  nonneg-* {x} {y} x≥0 y≥0 = QP.nonNegative⁻¹ (x ℚ.* y) {{QP.nonNeg*nonNeg⇒nonNeg x {{ℚ.nonNegative x≥0}} y {{ℚ.nonNegative y≥0}}}}
+  g′≥0 : 0ℚ ℚ.≤ g′
+  g′≥0 = QP.*-cancelʳ-≤-pos b′ {{QP.nonNeg∧nonZero⇒pos b′ {{ℚ.nonNegative (Pr-nonneg v B nnv)}}}}
+    (subst₂ ℚ._≤_ (sym (QP.*-zeroˡ b′)) (sym (given-mul v A B)) (Pr-nonneg v (λ i → A i ∧ B i) nnv))
+    where open import Relation.Binary.PropositionalEquality using (subst₂)
+  regroup : ∀ x y z u → x ℚ.* (y ℚ.* (z ℚ.* u)) ≡ y ℚ.* z ℚ.* (x ℚ.* u)
+  regroup x y z u = trans (cong (x ℚ.*_) (sym (QP.*-assoc y z u))) (trans (sym (QP.*-assoc x (y ℚ.* z) u))
+    (trans (cong (ℚ._* u) (QP.*-comm x (y ℚ.* z))) (QP.*-assoc (y ℚ.* z) x u)))
 
 ------------------------------------------------------------------------
 -- Conditional expectation over a finite partition.
