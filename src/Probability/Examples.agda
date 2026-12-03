@@ -202,3 +202,11 @@ module FloydExample where
                    Σ⟨ equal-choices ⟩ 2 2 (λ cs → [ agree (floyd 2 2 cs) T ]ℕ) ,′
                    Σ⟨ equal-choices ⟩ 2 2 (λ _ → 1)) ≡ (2 ,′ 0 ,′ 12)
   floyd-example = refl
+
+-- Lemire's reduction of r < 16 to Fin 3: fibers of sizes 6, 5, 5, between
+-- ⌊16/3⌋ = 5 and 6.
+module LemireExample where
+  import Probability.Lemire 16 3 as L
+
+  fibers : (L.preimages 0 ,′ L.preimages 1 ,′ L.preimages 2) ≡ (6 ,′ 5 ,′ 5)
+  fibers = refl
