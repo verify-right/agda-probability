@@ -60,6 +60,18 @@ Sums over choice sequences are `Σ⟨ p ⟩`, with a weight `p m c` for choice $
 
 [Probability/Lemire.agda](src/Probability/Lemire.agda) studies the multiply-shift map $r\mapsto\lfloor rm/N\rfloor$ from $r<N$ to $\{0,\dots,m-1\}$, without the rejection step of [Lemire's algorithm (ACM TOMACS 29(1), 2019)](https://doi.org/10.1145/3230636). HQC uses it with $N=2^{32}$. With $q=\lfloor N/m\rfloor$, `lower` and `upper` prove that every $c<m$ has between $q$ and $q+1$ preimages. The fiber of $c$ is $\{r : cN\le rm<(c+1)N\}$. `below x` $=\#\{r<N : rm<x\}$ satisfies $x\le$ `below x`$\cdot m<x+m$ (`below-bounds`), and `fiber` writes the fiber size as `below`$((c+1)N)-$`below`$(cN)$. The example checks the fiber sizes $6,5,5$ for $N=16$, $m=3$.
 
+## Floyd's algorithm with Lemire's choices
+
+`Floyd.Σ-dominated` and `Σ-dominating` lift per-choice bounds $p_M(c)\le\tau_M\,q_M(c)$ (or $\sigma_M\,q_M(c)\le p_M(c)$) to sums over choice sequences, with the factor $\prod_M\tau_M$ (or $\prod_M\sigma_M$). Each layer is one use of `dominated`.
+
+[Probability/FloydLemire.agda](src/Probability/FloydLemire.agda) fixes the word size $N$ and composes Floyd's algorithm with Lemire's reduction, the sampler of HQC's `SampleFixedWeightVect` ($N=2^{32}$).
+- `sample k r ws` reads one word per step.
+- `words-choices` shows that summing over the $N^k$ word sequences (`words-total`) equals the choice sum weighted by fiber sizes.
+- `sample-upper` and `sample-lower`: for a $k$-subset $S$ of $k+r$ positions,
+$$\prod_M\lfloor N/M\rfloor\cdot k!\;\le\;\#\{ws : \mathrm{sample}(ws)=S\}\;\le\;\prod_M(\lfloor N/M\rfloor+1)\cdot k!,\qquad M=r+1,\dots,r+k.$$
+
+Dividing by $N^k$ and comparing with the uniform probability $k!\,r!/(k+r)!$ bounds the ratio of probabilities by $\prod_M\lfloor N/M\rfloor M/N$ and $\prod_M(\lfloor N/M\rfloor+1)M/N$. Since $\lfloor N/M\rfloor M=N-(N\bmod M)$, these are $\tau_{\min}$ and $\tau_{\max}$ of the HQC v5.1 specification, Proposition 6.2.1. The example counts 40 of the 256 pairs of 4-bit words for $S=\{0,2\}\subset\{0,1,2,3\}$, against the bounds 40 and 60.
+
 ## Joint weights, total probability and conditioning
 
 [Probability/Joint.agda](src/Probability/Joint.agda) works over any commutative semiring.
