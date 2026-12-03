@@ -1,0 +1,3 @@
+name: agda-probability
+include: src
+depend: standard-library-2.4
