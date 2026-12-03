@@ -138,3 +138,18 @@ bit (suc (suc zero)) ω = (toℕ ω Data.Nat.Base./ 4) Data.Nat.Base.≡ᵇ 1
 -- E[C(N, 2)] = Σ_{j<j′} Pr[Aⱼ ∧ Aⱼ′] = 3·2 = 6 (four values with N = 2 give 1 each, ω = 7 gives 3).
 second-factorial : (Count.E (λ _ → 1) (λ ω → ofℕ′ (choose (FM.count (λ j → bit j ω)) 2)) ,′ conjunction-sum (λ _ → 1) 2 bit (λ _ → true)) ≡ (6 ,′ 6)
 second-factorial = refl
+
+-- Piling-up: X = [outcome is 1] has Pr ¼ under `biased`, so bias
+-- E[(−1)^X] = ½. For two independent copies, E[(−1)^(X ⊕ Y)] = ½·½ = ¼.
+import Data.Rational.Properties as QP
+open import Probability.Parity QP.+-*-commutativeRing using (sign)
+open import Data.Bool.Base using (_xor_)
+
+private
+  is-one : Fin 2 → Bool
+  is-one zero = false
+  is-one (suc zero) = true
+
+xor-bias : (E (weights biased) (λ i → sign (is-one i)) ,′ E₂ (weights biased ⊗ weights biased) (λ i j → sign (is-one i xor is-one j)))
+  ≡ (½ ,′ + 1 / 4)
+xor-bias = refl
