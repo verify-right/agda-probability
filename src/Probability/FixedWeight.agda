@@ -1,0 +1,338 @@
+{-# OPTIONS --safe --without-K #-}
+-- Fixed-weight binary vectors and the hypergeometric distribution.
+--
+-- For a binary vector A of length n with a ones and m zeros, the number of
+-- vectors v with |v| = j + k and |A ∧ v| = j is C(a, j)·C(m, k)
+-- (`hypergeometric`). Taking A = 0 gives C(n, b) vectors of weight b
+-- (`fixed-weight-count`). So for v uniform among the vectors of weight
+-- b = j + k,
+--
+--   Pr[|A ∧ v| = j] = C(a, j)·C(n − a, b − j) / C(n, b).
+--
+-- The vectors are enumerated by `vectors n`, a list of all 2ⁿ vectors; it
+-- defines the sample space in proofs and small tests, while the counts
+-- themselves are binomial coefficients.
+module Probability.FixedWeight where
+
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_; _*_; _≡ᵇ_)
+import Data.Nat.Properties as NP
+open import Data.Nat.Combinatorics using (_C_; nCk+nC[k+1]≡[n+1]C[k+1])
+open import Data.Fin.Base using (Fin; zero; suc)
+open import Data.Bool.Base using (Bool; true; false; _∧_; if_then_else_; T)
+open import Data.Empty using (⊥-elim)
+open import Relation.Nullary.Decidable using (yes; no)
+open import Data.List.Base using (List; []; _∷_; _++_; map)
+open import Relation.Binary.PropositionalEquality as E using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
+open import Data.Nat.Tactic.RingSolver using (solve-∀)
+
+Vector : ℕ → Set
+Vector n = Fin n → Bool
+
+cons : ∀ {n} → Bool → Vector n → Vector (suc n)
+cons b v zero = b
+cons b v (suc i) = v i
+
+tail : ∀ {n} → Vector (suc n) → Vector n
+tail v i = v (suc i)
+
+-- Number of ones.
+weight : ∀ {n} → Vector n → ℕ
+weight {zero} v = 0
+weight {suc n} v = (if v zero then 1 else 0) + weight (tail v)
+
+-- Number of zeros.
+zeros : ∀ {n} → Vector n → ℕ
+zeros {zero} v = 0
+zeros {suc n} v = (if v zero then 0 else 1) + zeros (tail v)
+
+-- |A ∧ v|.
+common : ∀ {n} → Vector n → Vector n → ℕ
+common A v = weight (λ i → A i ∧ v i)
+
+-- All 2ⁿ vectors.
+vectors : ∀ n → List (Vector n)
+vectors zero = (λ ()) ∷ []
+vectors (suc n) = map (cons false) (vectors n) ++ map (cons true) (vectors n)
+
+------------------------------------------------------------------------
+-- Counting over lists.
+
+count : ∀ {A : Set} → (A → Bool) → List A → ℕ
+count p [] = 0
+count p (x ∷ xs) = (if p x then 1 else 0) + count p xs
+
+count-++ : ∀ {A : Set} (p : A → Bool) xs ys → count p (xs ++ ys) ≡ count p xs + count p ys
+count-++ p [] ys = refl
+count-++ p (x ∷ xs) ys = trans (cong ((if p x then 1 else 0) +_) (count-++ p xs ys)) (sym (NP.+-assoc (if p x then 1 else 0) _ _))
+
+count-map : ∀ {A B : Set} (p : B → Bool) (f : A → B) xs → count p (map f xs) ≡ count (λ x → p (f x)) xs
+count-map p f [] = refl
+count-map p f (x ∷ xs) = cong ((if p (f x) then 1 else 0) +_) (count-map p f xs)
+
+count-cong : ∀ {A : Set} {p q : A → Bool} → (∀ x → p x ≡ q x) → ∀ xs → count p xs ≡ count q xs
+count-cong h [] = refl
+count-cong {p = p} {q} h (x ∷ xs) = cong₂ _+_ (cong (λ b → if b then 1 else 0) (h x)) (count-cong h xs)
+
+-- An event that never holds has count 0.
+count-none : ∀ {A : Set} (p : A → Bool) → (∀ x → p x ≡ false) → ∀ xs → count p xs ≡ 0
+count-none p h [] = refl
+count-none p h (x ∷ xs) = trans (cong (λ b → (if b then 1 else 0) + count p xs) (h x)) (count-none p h xs)
+
+------------------------------------------------------------------------
+-- The hypergeometric count.
+
+-- The event |v| = b and |A ∧ v| = j.
+Event : ∀ {n} → Vector n → ℕ → ℕ → Vector n → Bool
+Event A b j v = (weight v ≡ᵇ b) ∧ (common A v ≡ᵇ j)
+
+private
+  true⇒T : ∀ {b} → b ≡ true → T b
+  true⇒T refl = _
+
+  ≡ᵇ-refl : ∀ n → (n ≡ᵇ n) ≡ true
+  ≡ᵇ-refl zero = refl
+  ≡ᵇ-refl (suc n) = ≡ᵇ-refl n
+
+  -- |A ∧ v| ≤ |v|.
+  common≤weight : ∀ {n} (A v : Vector n) → common A v ℕ.≤ weight v
+  common≤weight {zero} A v = ℕ.z≤n
+  common≤weight {suc n} A v with A zero | v zero
+  ... | true | true = ℕ.s≤s (common≤weight (tail A) (tail v))
+  ... | false | true = NP.m≤n⇒m≤1+n (common≤weight (tail A) (tail v))
+  ... | true | false = common≤weight (tail A) (tail v)
+  ... | false | false = common≤weight (tail A) (tail v)
+
+  -- A count of vectors whose common would exceed their weight is zero.
+  impossible : ∀ {n} (A : Vector n) b j → b ℕ.< j → ∀ xs → count (Event A b j) xs ≡ 0
+  impossible A b j b<j = count-none (Event A b j) never
+    where
+    never : ∀ v → Event A b j v ≡ false
+    never v with weight v ≡ᵇ b in wb | common A v ≡ᵇ j in oj
+    ... | false | _ = refl
+    ... | true | false = refl
+    ... | true | true = ⊥-elim (NP.<-irrefl refl (NP.≤-trans b<j (NP.≤-trans j≤w (NP.≤-reflexive w≡b))))
+      where
+      w≡b = NP.≡ᵇ⇒≡ (weight v) b (true⇒T wb)
+      j≤w = NP.≤-trans (NP.≤-reflexive (sym (NP.≡ᵇ⇒≡ (common A v) j (true⇒T oj)))) (common≤weight A v)
+
+  -- Splitting on the first coordinate of v.
+  split : ∀ {n} (A : Vector (suc n)) b j →
+    count (Event A b j) (vectors (suc n))
+      ≡ count (λ v → Event A b j (cons false v)) (vectors n) + count (λ v → Event A b j (cons true v)) (vectors n)
+  split {n} A b j = trans (count-++ (Event A b j) (map (cons false) (vectors n)) (map (cons true) (vectors n)))
+    (cong₂ _+_ (count-map (Event A b j) (cons false) (vectors n)) (count-map (Event A b j) (cons true) (vectors n)))
+
+------------------------------------------------------------------------
+-- Binomial coefficients by Pascal's rule, and agreement with stdlib's _C_.
+
+choose : ℕ → ℕ → ℕ
+choose n zero = 1
+choose zero (suc k) = 0
+choose (suc n) (suc k) = choose n k + choose n (suc k)
+
+choose≡C : ∀ n k → choose n k ≡ n C k
+choose≡C n zero = sym (C0 n)
+  where
+  C0 : ∀ n → n C 0 ≡ 1
+  C0 zero = refl
+  C0 (suc n) = refl
+choose≡C zero (suc k) = refl
+choose≡C (suc n) (suc k) = trans (cong₂ _+_ (choose≡C n k) (choose≡C n (suc k))) (nCk+nC[k+1]≡[n+1]C[k+1] n k)
+
+private
+  ∧-false : ∀ b → (b ∧ false) ≡ false
+  ∧-false true = refl
+  ∧-false false = refl
+
+  -- With a fixed first coordinate a of A.
+  hypergeometric-cons : ∀ {n} a (A : Vector n) j k →
+    (∀ j k → count (Event A (j + k) j) (vectors n) ≡ choose (weight A) j * choose (zeros A) k) →
+    count (Event (cons a A) (j + k) j) (vectors (suc n)) ≡ choose (weight (cons a A)) j * choose (zeros (cons a A)) k
+  hypergeometric-cons {n} true A zero k ih = trans (split (cons true A) k zero)
+    (trans (cong₂ _+_ (ih zero k) (count-none _ (λ v → ∧-false _) (vectors n))) (NP.+-identityʳ _))
+  hypergeometric-cons {n} true A (suc j) k ih = trans (split (cons true A) (suc j + k) (suc j))
+    (trans (cong₂ _+_ (ih (suc j) k) (ih j k))
+      (trans (NP.+-comm (choose (weight A) (suc j) * choose (zeros A) k) _)
+        (sym (NP.*-distribʳ-+ (choose (zeros A) k) (choose (weight A) j) (choose (weight A) (suc j))))))
+  hypergeometric-cons {n} false A j zero ih = trans (split (cons false A) (j + 0) j)
+    (trans (cong₂ _+_ (ih j zero) (impossible′ j)) (NP.+-identityʳ _))
+    where
+    impossible′ : ∀ j → count (λ v → Event (cons false A) (j + 0) j (cons true v)) (vectors n) ≡ 0
+    impossible′ zero = count-none _ (λ v → refl) (vectors n)
+    impossible′ (suc j) = trans (count-cong (λ v → cong (λ b → (weight v ≡ᵇ b) ∧ (common A v ≡ᵇ suc j)) (NP.+-identityʳ j)) (vectors n))
+      (impossible A j (suc j) (NP.n<1+n j) (vectors n))
+  hypergeometric-cons {n} false A j (suc k) ih = trans (split (cons false A) (j + suc k) j)
+    (trans (cong₂ _+_ (ih j (suc k)) (trans (count-cong (λ v → cong (λ b → (suc (weight v) ≡ᵇ b) ∧ (common A v ≡ᵇ j)) (NP.+-suc j k)) (vectors n)) (ih j k)))
+      (trans (NP.+-comm (choose (weight A) j * choose (zeros A) (suc k)) _)
+        (sym (NP.*-distribˡ-+ (choose (weight A) j) (choose (zeros A) k) (choose (zeros A) (suc k))))))
+
+-- The hypergeometric count: |{v : |v| = j + k, |A ∧ v| = j}| = C(|A|, j)·C(zeros A, k).
+hypergeometric : ∀ {n} (A : Vector n) j k →
+  count (Event A (j + k) j) (vectors n) ≡ choose (weight A) j * choose (zeros A) k
+hypergeometric {zero} A zero zero = refl
+hypergeometric {zero} A zero (suc k) = refl
+hypergeometric {zero} A (suc j) k = refl
+hypergeometric {suc n} A j k = hypergeometric-cons (A zero) (tail A) j k (hypergeometric (tail A))
+
+-- There are C(n, b) vectors of weight b.
+fixed-weight-count : ∀ n b → count (λ v → weight v ≡ᵇ b) (vectors n) ≡ choose n b
+fixed-weight-count n b = trans (count-cong (λ v → sym (trans (cong ((weight v ≡ᵇ b) ∧_) (none v)) (∧-true _))) (vectors n))
+  (trans (hypergeometric zero-vector 0 b) (trans (NP.+-identityʳ _) (cong (λ m → choose m b) (zeros-zero n))))
+  where
+  zero-vector : Vector n
+  zero-vector _ = false
+  none : ∀ (v : Vector n) → (common zero-vector v ≡ᵇ 0) ≡ true
+  none v = cong (_≡ᵇ 0) (no-common n v) 
+    where
+    no-common : ∀ n (v : Vector n) → weight {n} (λ i → false ∧ v i) ≡ 0
+    no-common zero v = refl
+    no-common (suc n) v = no-common n (tail v)
+  ∧-true : ∀ b → (b ∧ true) ≡ b
+  ∧-true true = refl
+  ∧-true false = refl
+  zeros-zero : ∀ n → zeros {n} (λ _ → false) ≡ n
+  zeros-zero zero = refl
+  zeros-zero (suc n) = cong suc (zeros-zero n)
+
+------------------------------------------------------------------------
+-- Partitioning by the overlap.
+
+-- Σ_{x ∈ xs} g(x).
+total : ∀ {A : Set} → (A → ℕ) → List A → ℕ
+total g [] = 0
+total g (x ∷ xs) = g x + total g xs
+
+-- Σ_{j=0}^{b} g(j).
+upto : (ℕ → ℕ) → ℕ → ℕ
+upto g zero = g 0
+upto g (suc b) = upto g b + g (suc b)
+
+total-+ : ∀ {A : Set} (g h : A → ℕ) xs → total (λ x → g x + h x) xs ≡ total g xs + total h xs
+total-+ g h [] = refl
+total-+ g h (x ∷ xs) = trans (cong ((g x + h x) +_) (total-+ g h xs)) (swap (g x) (h x) (total g xs) (total h xs))
+  where
+  swap : ∀ a b c d → (a + b) + (c + d) ≡ (a + c) + (b + d)
+  swap = solve-∀
+
+total-cong : ∀ {A : Set} {g h : A → ℕ} → (∀ x → g x ≡ h x) → ∀ xs → total g xs ≡ total h xs
+total-cong e [] = refl
+total-cong e (x ∷ xs) = cong₂ _+_ (e x) (total-cong e xs)
+
+-- Sums over j commute with sums over outcomes.
+total-upto : ∀ {A : Set} (g : ℕ → A → ℕ) b xs → total (λ x → upto (λ j → g j x) b) xs ≡ upto (λ j → total (g j) xs) b
+total-upto g zero xs = refl
+total-upto g (suc b) xs = trans (total-+ (λ x → upto (λ j → g j x) b) (g (suc b)) xs) (cong (_+ total (g (suc b)) xs) (total-upto g b xs))
+
+count-total : ∀ {A : Set} (p : A → Bool) xs → count p xs ≡ total (λ x → if p x then 1 else 0) xs
+count-total p [] = refl
+count-total p (x ∷ xs) = cong ((if p x then 1 else 0) +_) (count-total p xs)
+
+private
+  indicator : Bool → ℕ
+  indicator b = if b then 1 else 0
+
+  ∧-true : ∀ b → (b ∧ true) ≡ b
+  ∧-true true = refl
+  ∧-true false = refl
+
+  ≡ᵇ-false : ∀ {c j} → j ≢ c → (c ≡ᵇ j) ≡ false
+  ≡ᵇ-false {c} {j} ne with c ≡ᵇ j in e
+  ... | false = refl
+  ... | true = ⊥-elim (ne (sym (NP.≡ᵇ⇒≡ c j (true⇒T e))))
+
+  -- Terms with j < c vanish.
+  below : ∀ (f : ℕ → Bool) c b → b ℕ.< c → upto (λ j → indicator (f j ∧ (c ≡ᵇ j))) b ≡ 0
+  below f c zero 0<c = cong indicator (trans (cong (f 0 ∧_) (≡ᵇ-false {c} {0} (λ e → NP.<-irrefl e 0<c))) (∧-false (f 0)))
+  below f c (suc b) b<c = trans (cong₂ _+_ (below f c b (NP.<-trans (NP.n<1+n b) b<c))
+    (cong indicator (trans (cong (f (suc b) ∧_) (≡ᵇ-false {c} {suc b} (λ e → NP.<-irrefl e b<c))) (∧-false (f (suc b)))))) refl
+
+  -- For c ≤ b: Σ_{j ≤ b} [f j]·[c = j] = [f c].
+  select : ∀ (f : ℕ → Bool) c b → c ℕ.≤ b → upto (λ j → indicator (f j ∧ (c ≡ᵇ j))) b ≡ indicator (f c)
+  select f zero zero _ = cong indicator (∧-true (f 0))
+  select f c (suc b) c≤sb with c NP.≤? b
+  ... | yes c≤b = trans (cong₂ _+_ (select f c b c≤b)
+          (cong indicator (trans (cong (f (suc b) ∧_) (≡ᵇ-false {c} {suc b} (λ e → NP.<-irrefl (sym e) (ℕ.s≤s c≤b)))) (∧-false (f (suc b))))))
+          (NP.+-identityʳ _)
+  ... | no c≰b with NP.≤-antisym c≤sb (NP.≰⇒> c≰b)
+  ...   | refl = trans (cong₂ _+_ (below f (suc b) b (NP.n<1+n b)) (cong indicator (trans (cong (f (suc b) ∧_) (≡ᵇ-refl b)) (∧-true _)))) refl
+
+-- Counting by the value of the overlap: for any property f of the overlap,
+--   |{v : |v| = b, f(|A ∧ v|)}| = Σ_{j ≤ b} [f j]·|{v : |v| = b, |A ∧ v| = j}|.
+by-common : ∀ {n} (A : Vector n) b (f : ℕ → Bool) xs →
+  count (λ v → (weight v ≡ᵇ b) ∧ f (common A v)) xs ≡ upto (λ j → if f j then count (Event A b j) xs else 0) b
+by-common A b f xs = trans (count-total _ xs) (trans (total-cong point xs)
+  (trans (total-upto (λ j v → indicator (f j ∧ Event A b j v)) b xs)
+    (upto-cong (λ j → trans (sym (count-total (λ v → f j ∧ Event A b j v) xs)) (pull j (f j))) {b})))
+  where
+  upto-cong : ∀ {g h : ℕ → ℕ} → (∀ j → g j ≡ h j) → ∀ {b} → upto g b ≡ upto h b
+  upto-cong e {zero} = e 0
+  upto-cong e {suc b} = cong₂ _+_ (upto-cong e {b}) (e (suc b))
+  pull : ∀ j a → count (λ v → a ∧ Event A b j v) xs ≡ (if a then count (Event A b j) xs else 0)
+  pull j true = refl
+  pull j false = count-none _ (λ v → refl) xs
+  point : ∀ v → indicator ((weight v ≡ᵇ b) ∧ f (common A v)) ≡ upto (λ j → indicator (f j ∧ Event A b j v)) b
+  point v with weight v ≡ᵇ b in wb
+  ... | false = sym (zero-terms b)
+    where
+    zero-terms : ∀ b′ → upto (λ j → indicator (f j ∧ false)) b′ ≡ 0
+    zero-terms zero = cong indicator (∧-false (f 0))
+    zero-terms (suc b′) = cong₂ _+_ (zero-terms b′) (cong indicator (∧-false (f (suc b′))))
+  ... | true = sym (select f (common A v) b (NP.≤-trans (common≤weight A v) (NP.≤-reflexive (NP.≡ᵇ⇒≡ _ _ (true⇒T wb)))))
+
+-- Intersection parity: the number of v with |v| = b and |A ∧ v| odd is
+-- Σ_{j ≤ b, j odd} C(|A|, j)·C(zeros A, b − j).
+odd : ℕ → Bool
+odd zero = false
+odd (suc n) = Data.Bool.Base.not (odd n)
+  where import Data.Bool.Base
+
+odd-overlap : ∀ {n} (A : Vector n) b →
+  count (λ v → (weight v ≡ᵇ b) ∧ odd (common A v)) (vectors n)
+    ≡ upto (λ j → if odd j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0) b
+odd-overlap {n} A b = trans (by-common A b odd (vectors n)) (upto-cong′ b (λ j j≤b → term j j≤b))
+  where
+  upto-cong′ : ∀ b {g h : ℕ → ℕ} → (∀ j → j ℕ.≤ b → g j ≡ h j) → upto g b ≡ upto h b
+  upto-cong′ zero e = e 0 ℕ.z≤n
+  upto-cong′ (suc b) e = cong₂ _+_ (upto-cong′ b (λ j j≤b → e j (NP.m≤n⇒m≤1+n j≤b))) (e (suc b) NP.≤-refl)
+  term : ∀ j → j ℕ.≤ b → (if odd j then count (Event A b j) (vectors n) else 0)
+                        ≡ (if odd j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0)
+  term j j≤b with odd j
+  ... | false = refl
+  ... | true = trans (count-cong (λ v → cong (λ c → (weight v ≡ᵇ c) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
+                     (hypergeometric A j (b ℕ.∸ j))
+
+------------------------------------------------------------------------
+-- Weights are invariant under permutations of coordinates.
+
+open import Data.Fin.Permutation using (Permutation; _⟨$⟩ʳ_; _⟨$⟩ˡ_; inverseʳ; inverseˡ)
+import Probability.Counting as Count
+
+-- |v| is the counting-measure weight of v.
+weight-Pr : ∀ {n} (v : Vector n) → weight v ≡ Count.Pr (λ _ → 1) v
+weight-Pr {zero} v = refl
+weight-Pr {suc n} v with v zero
+... | true = cong suc (weight-Pr (tail v))
+... | false = weight-Pr (tail v)
+
+weight-cong : ∀ {n} {u v : Vector n} → (∀ i → u i ≡ v i) → weight u ≡ weight v
+weight-cong {zero} e = refl
+weight-cong {suc n} e = cong₂ _+_ (cong (λ b → if b then 1 else 0) (e zero)) (weight-cong (λ i → e (suc i)))
+
+weight-permute : ∀ {n} (π : Permutation n n) (v : Vector n) → weight (λ i → v (π ⟨$⟩ʳ i)) ≡ weight v
+weight-permute {n} π v = trans (weight-Pr {n} (λ i → v (π ⟨$⟩ʳ i))) (trans (sym (Count.E-permute π (λ _ → 1) (λ i → Count.indicator (v i)))) (sym (weight-Pr v)))
+
+-- |A ∧ (v ∘ π)| = |(A ∘ π⁻¹) ∧ v|.
+common-permute : ∀ {n} (π : Permutation n n) (A v : Vector n) →
+  common A (λ i → v (π ⟨$⟩ʳ i)) ≡ common (λ i → A (π ⟨$⟩ˡ i)) v
+common-permute {n} π A v = trans (weight-cong {n} (λ j → cong (λ k → A k ∧ v (π ⟨$⟩ʳ j)) (sym (inverseˡ π))))
+  (weight-permute π (λ k → A (π ⟨$⟩ˡ k) ∧ v k))
+
+zeros-permute : ∀ {n} (π : Permutation n n) (v : Vector n) → zeros (λ i → v (π ⟨$⟩ʳ i)) ≡ zeros v
+zeros-permute {n} π v = trans (zeros-weight {n} (λ i → v (π ⟨$⟩ʳ i))) (trans (weight-permute π (λ i → Data.Bool.Base.not (v i))) (sym (zeros-weight v)))
+  where
+  import Data.Bool.Base
+  zeros-weight : ∀ {n} (v : Vector n) → zeros v ≡ weight (λ i → Data.Bool.Base.not (v i))
+  zeros-weight {zero} v = refl
+  zeros-weight {suc n} v with v zero
+  ... | true = zeros-weight (tail v)
+  ... | false = cong suc (zeros-weight (tail v))
