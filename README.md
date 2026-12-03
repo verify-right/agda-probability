@@ -51,7 +51,7 @@ So for $v$ uniform among vectors of weight $b$, $\Pr[\lvert A\cap v\rvert=j]=\bi
 
 ## Matrices
 
-[Matrix/Base.agda](src/Matrix/Base.agda) defines matrices over a semiring as functions of two finite indices, with product, identity, transpose and the monoid laws of the product. [Matrix/Ring.agda](src/Matrix/Ring.agda) adds `sum-neg` for rings. Kernels are matrices, so the monad laws of `_>>=_` are these laws.
+[Matrix/Base.agda](src/Matrix/Base.agda) represents an $m\times n$ matrix over a semiring as a function `Fin m → Fin n → Carrier`, with entrywise equality `_≋_`, the product `_·_`, the identity `I` (Kronecker delta by recursion on both indices) and the transpose. `·-assoc`, `·-identityˡ` and `·-identityʳ` are the monoid laws of the product; the proofs use the standard library's `∑-comm` and `*-distribˡ-sum`. [Matrix/Ring.agda](src/Matrix/Ring.agda) adds `sum-neg` for rings. Kernels are matrices, so the monad laws of `_>>=_` are these laws.
 
 ## Design decisions
 
