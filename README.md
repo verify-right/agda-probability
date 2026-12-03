@@ -48,6 +48,14 @@ The factor composes:
 
 [Probability/Examples.agda](src/Probability/Examples.agda) checks Lemire's reduction $r\mapsto\lfloor 3r/4\rfloor$ of two random bits. It gives weights $(\tfrac12,\tfrac14,\tfrac14)$ on Fin 3, dominated by $\tfrac32$ times uniform.
 
+## Floyd's subset sampler
+
+[Probability/Floyd.agda](src/Probability/Floyd.agda) proves that Floyd's algorithm ([Bentley and Floyd, CACM 30(9), 1987](https://doi.org/10.1145/30401.315746)) samples a uniform $k$-subset. It uses the reflected form of HQC's `SampleFixedWeightVect`. Subsets are bit vectors. Given a subset $T$ of $\{1,\dots,m\}$ and a choice $c\in\{0,\dots,m\}$, `step T c` inserts $c$, or inserts $0$ if $c\in T$. `floyd k r` applies $k$ such steps to the empty subset of $r$ positions.
+- `step-inverse`: for each choice $c$ there is at most one $T$ with `step T c` $=S$, namely `pre c S`, and it exists iff $c\in S$.
+- `floyd-count`: summing over choice sequences, $\#\{cs : \mathrm{floyd}(cs)=S\}=k!$ if $\lvert S\rvert=k$, and $0$ otherwise. There are $(k+r)!/r!$ sequences, so uniform choices give each $k$-subset probability $1/\binom{k+r}{k}$.
+
+Sums over choice sequences are `Σ⟨ p ⟩`, with a weight `p m c` for choice $c$ among $m$. Uniform choices have weight 1; a biased choice procedure has its number of preimages as weight. [Probability/Examples.agda](src/Probability/Examples.agda) checks the counts $2$, $0$ and $12$ for $k=r=2$.
+
 ## Joint weights, total probability and conditioning
 
 [Probability/Joint.agda](src/Probability/Joint.agda) works over any commutative semiring.

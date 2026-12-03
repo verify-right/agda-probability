@@ -183,3 +183,22 @@ lemire-weights = refl
 
 lemire-dominated : ∀ A → Pr (weights reduced) A Q.≤ τ Q.* Pr (weights (uniform 2)) A
 lemire-dominated = dominated-Pr {w = weights reduced} {v = weights (uniform 2)} τ within
+
+-- Floyd's algorithm choosing 2 of 4 positions: each of the 4·3 = 12
+-- choice sequences yields a 2-subset, and each 2-subset arises 2! = 2 times.
+module FloydExample where
+  open import Probability.Floyd using (floyd; Σ⟨_⟩; agree) renaming (uniform to equal-choices)
+  open import Probability.Counting using () renaming (indicator to [_]ℕ)
+
+  -- {0, 2} and the weight-3 subset {0, 1, 2}.
+  S T : Fin 4 → Bool
+  S zero = true
+  S (suc (suc zero)) = true
+  S _ = false
+  T (suc (suc (suc zero))) = false
+  T _ = true
+
+  floyd-example : (Σ⟨ equal-choices ⟩ 2 2 (λ cs → [ agree (floyd 2 2 cs) S ]ℕ) ,′
+                   Σ⟨ equal-choices ⟩ 2 2 (λ cs → [ agree (floyd 2 2 cs) T ]ℕ) ,′
+                   Σ⟨ equal-choices ⟩ 2 2 (λ _ → 1)) ≡ (2 ,′ 0 ,′ 12)
+  floyd-example = refl
