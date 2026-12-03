@@ -210,3 +210,19 @@ module LemireExample where
 
   fibers : (L.preimages 0 ,′ L.preimages 1 ,′ L.preimages 2) ≡ (6 ,′ 5 ,′ 5)
   fibers = refl
+
+-- Floyd's algorithm on 4-bit words (N = 16), choosing 2 of 4 positions as
+-- HQC's SampleFixedWeightVect does: {0, 2} arises from 40 of the 256 word
+-- pairs, within the bounds 20·2! = 40 and 30·2! = 60.
+module FloydLemireExample where
+  open import Probability.Floyd using (floyd; Σ⟨_⟩; agree; product)
+  open import Probability.Counting using () renaming (indicator to [_]ℕ)
+  import Probability.FloydLemire 16 as FL
+
+  hqc-style : (Σ⟨ FL.lemire ⟩ 2 2 (λ cs → [ agree (floyd 2 2 cs) FloydExample.S ]ℕ) ,′
+               product FL.σ 2 2 ,′ product FL.τ 2 2) ≡ (40 ,′ 20 ,′ 30)
+  hqc-style = refl
+
+  -- The same count over the 256 pairs of 4-bit words.
+  on-words : FL.ΣW 2 (λ ws → [ agree (FL.sample 2 2 ws) FloydExample.S ]ℕ) ≡ 40
+  on-words = refl

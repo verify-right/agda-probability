@@ -264,3 +264,42 @@ floyd-count (suc k) r S =
                                      (trans (Σ-scale uniform k r (indicator (reach c S)) _)
                                        (cong (indicator (reach c S) *_) (floyd-count k r (pre c S))))))
     (trans (sum-ones (λ c → indicator (reach c S) * (indicator (weight (pre c S) ≡ᵇ k) * k !))) (preimages k S))
+
+------------------------------------------------------------------------
+-- Domination of choice families.
+
+open import Data.Nat.Base using (_≤_; z≤n)
+open import Probability.Counting using (dominated; E-mono; nonneg)
+
+-- The product of per-step factors τ (suc (k + r)), …, τ (suc r).
+product : (ℕ → ℕ) → ℕ → ℕ → ℕ
+product τ zero r = 1
+product τ (suc k) r = τ (suc (k + r)) * product τ k r
+
+-- If each choice weight is at most τ M times another, sums over choice
+-- sequences are at most the product of the factors times the other sum.
+Σ-dominated : ∀ (p q : Family) (τ : ℕ → ℕ) → (∀ M c → p M c ≤ τ M * q M c) →
+  ∀ k r (g : Choices k r → ℕ) → Σ⟨ p ⟩ k r g ≤ product τ k r * Σ⟨ q ⟩ k r g
+Σ-dominated p q τ h zero r g = NP.≤-reflexive (sym (NP.+-identityʳ (g tt)))
+Σ-dominated p q τ h (suc k) r g =
+  NP.≤-trans (E-mono {w = p M} (nonneg (p M)) (λ c → Σ-dominated p q τ h k r (λ cs → g (c , cs))))
+    (NP.≤-trans (dominated {w = p M} {v = q M} (τ M) (h M) (λ c → product τ k r * Σ⟨ q ⟩ k r (λ cs → g (c , cs))) (λ _ → z≤n))
+      (NP.≤-reflexive (trans (cong (τ M *_) (E-scale (q M) (product τ k r) (λ c → Σ⟨ q ⟩ k r (λ cs → g (c , cs)))))
+        (sym (NP.*-assoc (τ M) (product τ k r) _)))))
+  where M = suc (k + r)
+
+-- If each choice weight is at least σ M times another, so are the sums.
+Σ-dominating : ∀ (p q : Family) (σ : ℕ → ℕ) → (∀ M c → σ M * q M c ≤ p M c) →
+  ∀ k r (g : Choices k r → ℕ) → product σ k r * Σ⟨ q ⟩ k r g ≤ Σ⟨ p ⟩ k r g
+Σ-dominating p q σ h zero r g = NP.≤-reflexive (NP.+-identityʳ (g tt))
+Σ-dominating p q σ h (suc k) r g =
+  NP.≤-trans (NP.≤-reflexive (trans (NP.*-assoc (σ M) (product σ k r) _)
+      (trans (cong (σ M *_) (sym (E-scale (q M) (product σ k r) (λ c → Σ⟨ q ⟩ k r (λ cs → g (c , cs))))))
+        (sym (E-weights (q M) (σ M) F)))))
+    (NP.≤-trans (NP.≤-trans (dominated {w = λ c → σ M * q M c} {v = p M} 1 (λ c → NP.≤-trans (h M c) (NP.≤-reflexive (sym (NP.*-identityˡ (p M c))))) F (λ _ → z≤n))
+                  (NP.≤-reflexive (NP.*-identityˡ _)))
+      (E-mono {w = p M} (nonneg (p M)) (λ c → Σ-dominating p q σ h k r (λ cs → g (c , cs)))))
+  where
+  M = suc (k + r)
+  F = λ c → product σ k r * Σ⟨ q ⟩ k r (λ cs → g (c , cs))
+  open import Probability.Counting using (E-weights)
