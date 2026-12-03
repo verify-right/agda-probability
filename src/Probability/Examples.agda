@@ -75,3 +75,46 @@ weight-three = refl
 -- An odd overlap occurs for 9 + 1 = 10 of the 20 vectors.
 odd-overlaps : countList (λ v → (weight v ≡ᵇ 3) ∧ FW.odd (common A₆ v)) (vectors 6) ≡ 10
 odd-overlaps = refl
+
+------------------------------------------------------------------------
+-- Conditioning, products and composed distances.
+
+open import Probability.Conditional using (given; block)
+open import Data.Rational.Base using (NonZero)
+
+-- A fair six-sided die; Pr[even | ≥ 3] = Pr[{4, 6} ∩ {3,…,6}] / Pr[{3,…,6}] = ½
+-- (faces numbered 1..6 by toℕ + 1).
+six : Distribution 6
+six = uniform 5
+
+even ≥3 : Fin 6 → Bool
+even i = (toℕ i % 2) Data.Nat.Base.≡ᵇ 1
+  where import Data.Nat.Base
+≥3 i = 2 Data.Nat.Base.≤ᵇ toℕ i
+  where import Data.Nat.Base
+
+even-given-large : given (weights six) even ≥3 {{_}} ≡ ½
+even-given-large = refl
+
+-- Product of a fair and a biased coin against two fair coins:
+-- SD = ¼ ≤ SD(fair, fair) + SD(biased, fair) = 0 + ¼.
+biased : Distribution 2
+biased = record { weights = b ; nonneg = λ { zero → toWitness {a? = 0ℚ QP.≤? b zero} _ ; (suc zero) → toWitness {a? = 0ℚ QP.≤? b (suc zero)} _ } ; normalized = refl }
+  where
+  import Data.Rational.Properties as QP
+  open import Relation.Nullary.Decidable using (toWitness)
+  b : Fin 2 → ℚ
+  b zero = + 3 / 4
+  b (suc zero) = + 1 / 4
+
+product-distance : (SD₂ (weights (uniform 1) ⊗ weights biased) (weights (uniform 1) ⊗ weights (uniform 1)) ,′
+                    SD (weights biased) (weights (uniform 1))) ≡ (+ 1 / 4 ,′ + 1 / 4)
+product-distance = refl
+
+-- Kernels differing only after outcome 1: SD(wK, wL) = ½·SD(K₁, L₁).
+other : Matrix 2 3
+other zero = weights (uniform 2)
+other (suc zero) = weights (point (suc zero))
+
+composed : (SD (weights (uniform 1) >>= step) (weights (uniform 1) >>= other) ,′ SD (step (suc zero)) (other (suc zero))) ≡ (½ ,′ 1ℚ)
+composed = refl
