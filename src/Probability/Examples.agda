@@ -226,3 +226,13 @@ module FloydLemireExample where
   -- The same count over the 256 pairs of 4-bit words.
   on-words : FL.ΣW 2 (λ ws → [ agree (FL.sample 2 2 ws) FloydExample.S ]ℕ) ≡ 40
   on-words = refl
+
+-- The array form: choices (1, 0) give support [1, 1]; the backward loop
+-- replaces the repeated entry 1 at index 0 by 0, giving {0, 1}.
+module FloydSupportExample where
+  open import Probability.FloydSupport using (support)
+  open import Data.List.Base using (List; []; _∷_)
+  open import Data.Product.Base using (_,_)
+
+  collision : support 0 2 2 (suc zero , zero , _) ≡ 0 ∷ 1 ∷ []
+  collision = refl

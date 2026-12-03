@@ -54,6 +54,8 @@ The factor composes:
 - `step-inverse`: for each choice $c$ there is at most one $T$ with `step T c` $=S$, namely `pre c S`, and it exists iff $c\in S$.
 - `floyd-count`: summing over choice sequences, $\#\{cs : \mathrm{floyd}(cs)=S\}=k!$ if $\lvert S\rvert=k$, and $0$ otherwise. There are $(k+r)!/r!$ sequences, so uniform choices give each $k$-subset probability $1/\binom{k+r}{k}$.
 
+[Probability/FloydSupport.agda](src/Probability/FloydSupport.agda) gives the array form used by HQC's reference implementation (`vect_generate_random_support2`). It sets `support[i] = i + c_i`, then walks backwards and replaces an entry by its index if the entry occurs later. `support-floyd` proves that position $p$ occurs in the result iff bit $p$ of `floyd` is set, so the two forms sample identically.
+
 Sums over choice sequences are `Σ⟨ p ⟩`, with a weight `p m c` for choice $c$ among $m$. Uniform choices have weight 1; a biased choice procedure has its number of preimages as weight. [Probability/Examples.agda](src/Probability/Examples.agda) checks the counts $2$, $0$ and $12$ for $k=r=2$.
 
 ## Lemire's reduction
