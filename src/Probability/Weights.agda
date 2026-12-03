@@ -160,6 +160,12 @@ infixr 7 _⊗_
 _⊗_ : ∀ {n m} → Weights n → Weights m → Matrix n m
 (w ⊗ v) i j = w i * v j
 
+-- Sequential sampling: i from w, then j from the kernel row K i. Its second
+-- marginal is w >>= K; with a constant kernel it is w ⊗ v.
+infixr 7 _⋉_
+_⋉_ : ∀ {n m} → Weights n → Matrix n m → Matrix n m
+(w ⋉ K) i j = w i * K i j
+
 -- Marginals.
 first : ∀ {n m} → Matrix n m → Weights n
 first C i = sum (λ j → C i j)

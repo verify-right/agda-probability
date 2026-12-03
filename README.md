@@ -44,9 +44,14 @@ The corresponding Mathlib-based Lean statements are Anthropic's `QL.Prob.Pmf.Tv`
 
 The factor composes:
 - `dominated-bind` keeps $\tau$ under any nonnegative kernel, in particular under pushforward along a function.
-- `dominated-⊗` multiplies factors under independent products: $w\otimes w'\le\tau\tau'\,(v\otimes v')$.
+- `dominated-⋉`: for sequential sampling, $(w\ltimes K)_{ij}=w_iK_{ij}$. If $w\le\tau v$ and every row satisfies $K_i\le\sigma L_i$, then $w\ltimes K\le\tau\sigma\,(v\ltimes L)$. `dominated-⊗` is its constant-kernel case.
+- `dominated-·`: kernels compose, $K\le\sigma L$ and $K'\le\sigma'L'$ give $KK'\le\sigma\sigma'\,LL'$. Iterating covers adaptive sampling, where each round's kernel depends on the state so far. `dominated-bind-kernel` is the row-vector case.
+- `dominating` and `dominating-Pr` give the lower bounds $\sigma E_v[f]\le E_w[f]$ from $\sigma v\le w$.
+- `Conditional.given-dominated`: two-sided domination $\sigma v\le w\le\tau v$ gives $\sigma\Pr_w[A\mid B]\le\tau\Pr_v[A\mid B]$. Conditioning costs the factor $\tau/\sigma$.
 
-[Probability/Examples.agda](src/Probability/Examples.agda) checks Lemire's reduction $r\mapsto\lfloor 3r/4\rfloor$ of two random bits. It gives weights $(\tfrac12,\tfrac14,\tfrac14)$ on Fin 3, dominated by $\tfrac32$ times uniform.
+The least $\tau$ with $w\le\tau v$ is $\max_i w_i/v_i$, the exponential of the Rényi divergence of order $\infty$. These lemmas are finite, constructive forms of its probability-preservation and multiplicativity properties, as used for lattice samplers by [Bai, Langlois, Lepoint, Stehlé and Steinfeld (ASIACRYPT 2015)](https://doi.org/10.1007/978-3-662-48797-6_1).
+
+[Probability/Examples.agda](src/Probability/Examples.agda) checks Lemire's reduction $r\mapsto\lfloor 3r/4\rfloor$ of two random bits. It gives weights $(\tfrac12,\tfrac14,\tfrac14)$ on Fin 3, between $\tfrac34$ and $\tfrac32$ times uniform. The conditional probabilities $\tfrac23$ and $\tfrac12$ of $\{0\}$ given $\{0,1\}$ then satisfy $\tfrac34\cdot\tfrac23\le\tfrac32\cdot\tfrac12$.
 
 ## Floyd's subset sampler
 
