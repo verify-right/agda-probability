@@ -266,3 +266,39 @@ module GivenDominated where
   transfer = given-dominated (weights reduced) (weights (uniform 2)) σ τ isZero notTwo
     (Distribution.nonneg reduced) (Distribution.nonneg (uniform 2))
     (toWitness {a? = 0ℚ QP.≤? σ} _) (toWitness {a? = 0ℚ QP.≤? τ} _) above within
+
+-- Generating functions: X = toℕ on two independent uniform draws from
+-- Fin 3. G_X(2) = (1 + 2 + 4)/3 = 7/3, so G_{X+Y}(2) = 49/9; Chernoff at
+-- t = 2, a = 4 gives 16·Pr[X + Y ≥ 4] ≤ 49/9, i.e. Pr ≤ 49/144 (exactly 1/9).
+module GeneratingFunctions where
+  open import Probability.Generating semiring using (pgf; _^_; module Bounds)
+  open Bounds ordered using (chernoff)
+
+  private
+    two : ℚ
+    two = + 2 / 1
+
+  single : pgf (weights (uniform 2)) toℕ two ≡ + 7 / 3
+  single = refl
+
+  -- The sum of two draws, as a distribution on its own: values 0..4 with
+  -- weights 1, 2, 3, 2, 1 over 9.
+  sum-law : Weights 5
+  sum-law zero = + 1 / 9
+  sum-law (suc zero) = + 2 / 9
+  sum-law (suc (suc zero)) = + 3 / 9
+  sum-law (suc (suc (suc zero))) = + 2 / 9
+  sum-law (suc (suc (suc (suc zero)))) = + 1 / 9
+
+  product-rule : (pgf sum-law toℕ two ,′ pgf (weights (uniform 2)) toℕ two Data.Rational.Base.* pgf (weights (uniform 2)) toℕ two) ≡ (+ 49 / 9 ,′ + 49 / 9)
+  product-rule = refl
+
+  tail-bound : two ^ 4 Data.Rational.Base.* Pr sum-law (λ i → 4 Data.Nat.Base.≤ᵇ toℕ i) Data.Rational.Base.≤ pgf sum-law toℕ two
+  tail-bound = chernoff toℕ (toWitness {a? = 1ℚ QP.≤? two} _) 4 (λ i → nonneg-sum i)
+    where
+    nonneg-sum : ∀ i → 0ℚ Data.Rational.Base.≤ sum-law i
+    nonneg-sum zero = toWitness {a? = 0ℚ QP.≤? sum-law zero} _
+    nonneg-sum (suc zero) = toWitness {a? = 0ℚ QP.≤? sum-law (suc zero)} _
+    nonneg-sum (suc (suc zero)) = toWitness {a? = 0ℚ QP.≤? sum-law (suc (suc zero))} _
+    nonneg-sum (suc (suc (suc zero))) = toWitness {a? = 0ℚ QP.≤? sum-law (suc (suc (suc zero)))} _
+    nonneg-sum (suc (suc (suc (suc zero)))) = toWitness {a? = 0ℚ QP.≤? sum-law (suc (suc (suc (suc zero))))} _
