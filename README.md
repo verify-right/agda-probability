@@ -60,6 +60,12 @@ The Lean counterparts are `PMF.given` and `pr_mul_real_given` in `QL.Prob.Laws.G
 
 The events may be arbitrarily dependent. For $k=1$ this is the first-moment bound; larger $k$ needs bounds on $k$-wise joint events. [Probability/Examples.agda](src/Probability/Examples.agda) checks $E[\binom N2]=6$ for the popcount of a uniform 3-bit word.
 
+## Parities
+
+[Probability/Parity.agda](src/Probability/Parity.agda) works over any commutative ring. `sign b` is $(-1)^b$, and `sign-xor` proves $(-1)^{a\oplus b}=(-1)^a(-1)^b$. The piling-up lemma `piling-up` follows from it and `E₂-⊗-product`: under a product of weights,
+$$E\big[(-1)^{X\oplus Y}\big]=E\big[(-1)^X\big]\,E\big[(-1)^Y\big].$$
+`sign-indicator` gives $(-1)^b=1-2[b]$, so for a distribution $E[(-1)^X]=1-2\Pr[X]$. The lemma is due to Matsui ([Linear cryptanalysis method for DES cipher, EUROCRYPT 1993, Lemma 3](https://doi.org/10.1007/3-540-48285-7_33)). [Probability/Examples.agda](src/Probability/Examples.agda) checks the bias $\tfrac14=\tfrac12\cdot\tfrac12$ for two coins with $\Pr=\tfrac14$.
+
 ## Fixed-weight vectors and the hypergeometric distribution
 
 [Probability/FixedWeight.agda](src/Probability/FixedWeight.agda) works with binary vectors $v:\mathrm{Fin}\,n\to\mathrm{Bool}$ and their enumeration `vectors n`, a list of all $2^n$ vectors. Let $A$ have $a$ ones and $m$ zeros.
