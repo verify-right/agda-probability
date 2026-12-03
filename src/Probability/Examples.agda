@@ -118,3 +118,23 @@ other (suc zero) = weights (point (suc zero))
 
 composed : (SD (weights (uniform 1) >>= step) (weights (uniform 1) >>= other) ,′ SD (step (suc zero)) (other (suc zero))) ≡ (½ ,′ 1ℚ)
 composed = refl
+
+------------------------------------------------------------------------
+-- Factorial moments, counted over Fin 8 = {0, …, 7} with unit weights.
+
+import Data.Nat.Properties as NP
+import Probability.Counting as Count
+open import Probability.FactorialMoments NP.+-*-commutativeSemiring as FM using (conjunction-sum) renaming (ofℕ to ofℕ′)
+
+-- Aⱼ(ω): bit j of ω, for j = 0, 1, 2; N(ω) is the popcount of ω.
+bit : Fin 3 → Fin 8 → Bool
+bit zero ω = (toℕ ω % 2) Data.Nat.Base.≡ᵇ 1
+  where import Data.Nat.Base
+bit (suc zero) ω = ((toℕ ω Data.Nat.Base./ 2) % 2) Data.Nat.Base.≡ᵇ 1
+  where import Data.Nat.Base
+bit (suc (suc zero)) ω = (toℕ ω Data.Nat.Base./ 4) Data.Nat.Base.≡ᵇ 1
+  where import Data.Nat.Base
+
+-- E[C(N, 2)] = Σ_{j<j′} Pr[Aⱼ ∧ Aⱼ′] = 3·2 = 6 (four values with N = 2 give 1 each, ω = 7 gives 3).
+second-factorial : (Count.E (λ _ → 1) (λ ω → ofℕ′ (choose (FM.count (λ j → bit j ω)) 2)) ,′ conjunction-sum (λ _ → 1) 2 bit (λ _ → true)) ≡ (6 ,′ 6)
+second-factorial = refl

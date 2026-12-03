@@ -51,6 +51,15 @@ The corresponding Mathlib-based Lean statements are Anthropic's `QL.Prob.Pmf.Tv`
 
 The Lean counterparts are `PMF.given` and `pr_mul_real_given` in `QL.Prob.Laws.Given`. There, conditioning on a null event returns the original distribution; here, the nonzero hypothesis is explicit.
 
+## Factorial moments
+
+[Probability/FactorialMoments.agda](src/Probability/FactorialMoments.agda) studies a count $N(\omega)=\#\{j:A_j(\omega)\}$ of events $A_0,\dots,A_{J-1}$ under any weights.
+- `choose-count`: $\binom{N}{k}=e_k([A_0],\dots,[A_{J-1}])$, where $e_k$ is the elementary symmetric polynomial `elementary`.
+- `factorial-moment`: $E\big[\binom Nk\big]=\sum_{\lvert S\rvert=k}\Pr\big[\bigwedge_{j\in S}A_j\big]$. The right-hand side is `conjunction-sum`, computed by the recursion of $e_k$ without enumerating subsets.
+- `Bounds.factorial-markov`: $\binom{t+1}{k}\Pr[N>t]\le E\big[\binom Nk\big]$ for every $k$, using `choose-mono`.
+
+The events may be arbitrarily dependent. For $k=1$ this is the first-moment bound; larger $k$ needs bounds on $k$-wise joint events. [Probability/Examples.agda](src/Probability/Examples.agda) checks $E[\binom N2]=6$ for the popcount of a uniform 3-bit word.
+
 ## Fixed-weight vectors and the hypergeometric distribution
 
 [Probability/FixedWeight.agda](src/Probability/FixedWeight.agda) works with binary vectors $v:\mathrm{Fin}\,n\to\mathrm{Bool}$ and their enumeration `vectors n`, a list of all $2^n$ vectors. Let $A$ have $a$ ones and $m$ zeros.
