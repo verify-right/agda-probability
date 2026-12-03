@@ -153,3 +153,33 @@ private
 xor-bias : (E (weights biased) (λ i → sign (is-one i)) ,′ E₂ (weights biased ⊗ weights biased) (λ i j → sign (is-one i xor is-one j)))
   ≡ (½ ,′ + 1 / 4)
 xor-bias = refl
+
+import Data.Rational.Base as Q
+open import Relation.Nullary.Decidable using (toWitness)
+-- Lemire's multiply-shift reduction of 2 random bits to Fin 3:
+-- r ↦ ⌊3r/4⌋ sends 0,1,2,3 to 0,0,1,2, giving weights (½, ¼, ¼). Every
+-- weight is at most τ = 3/2 times the uniform weight ⅓, so any event has
+-- probability at most 3/2 times its uniform probability (`dominated-Pr`).
+private
+  lemire : Fin 4 → Fin 3
+  lemire zero = zero
+  lemire (suc zero) = zero
+  lemire (suc (suc zero)) = suc zero
+  lemire (suc (suc (suc zero))) = suc (suc zero)
+
+  τ : ℚ
+  τ = + 3 / 2
+
+  reduced : Distribution 3
+  reduced = pushforward lemire (uniform 3)
+
+  within : ∀ i → weights reduced i Q.≤ τ Q.* weights (uniform 2) i
+  within zero = toWitness {a? = weights reduced zero QP.≤? τ Q.* weights (uniform 2) zero} _
+  within (suc zero) = toWitness {a? = weights reduced (suc zero) QP.≤? τ Q.* weights (uniform 2) (suc zero)} _
+  within (suc (suc zero)) = toWitness {a? = weights reduced (suc (suc zero)) QP.≤? τ Q.* weights (uniform 2) (suc (suc zero))} _
+
+lemire-weights : (weights reduced zero ,′ weights reduced (suc zero)) ≡ (½ ,′ + 1 / 4)
+lemire-weights = refl
+
+lemire-dominated : ∀ A → Pr (weights reduced) A Q.≤ τ Q.* Pr (weights (uniform 2)) A
+lemire-dominated = dominated-Pr {w = weights reduced} {v = weights (uniform 2)} τ within
