@@ -32,10 +32,24 @@ A finite measure on $\{0,\dots,n-1\}$ is a weight vector $w:\mathrm{Fin}\,n\to R
 - `event-bound`: $|\Pr_w[A]-\Pr_v[A]|\le\operatorname{SD}(w,v)$ for equal totals;
 - `SD-data-processing`: $\operatorname{SD}(wK,vK)\le\operatorname{SD}(w,v)$ for every stochastic $K$, including pushforward;
 - `coupling-bound`: $\operatorname{SD}(w,v)\le\Pr_C[i\ne j]$ for any `Coupling` $C$ of $w$ and $v$.
+- `SD-⊗`: $\operatorname{SD}(w\otimes w',v\otimes v')\le\operatorname{SD}(w,v)+\operatorname{SD}(w',v')$ for distributions (Lean `tv_pi_le`, two factors), from the more general `distance-⊗`;
 - `SD-bind-right`: $\operatorname{SD}(wK,wL)\le E_w[i\mapsto\operatorname{SD}(K_i,L_i)]$ for $w\ge0$ (Lean `tv_bind_right`);
 - `SD-bind-bind`: $\operatorname{SD}(wK,vL)\le\operatorname{SD}(w,v)+E_w[i\mapsto\operatorname{SD}(K_i,L_i)]$ for stochastic $L$ (Lean `tv_bind_bind`). This is the weighted form. `SD-bind-bind-uniform` is the special case $\operatorname{SD}(wK,vL)\le\operatorname{SD}(w,v)+\varepsilon$ when every $\operatorname{SD}(K_i,L_i)\le\varepsilon$ (Lean `tv_bind_bind_le`).
 
 The corresponding Mathlib-based Lean statements are Anthropic's `QL.Prob.Pmf.Tv` (`tv_triangle`, `abs_pr_sub_le_tv`, `tv_map_le`), `QL.Prob.Distance.Rules` (`tv_bind_right`, `tv_bind_bind`, `tv_bind_bind_le`) and `QL.Prob.Pmf.Inequalities` (`mul_pr_le_ex`) in [formal-math](https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/proof/QL/Prob), stated there for real-valued PMFs. The Agda versions are finite, rational and computable, and are independent proofs rather than ports. [Probability/Examples.agda](src/Probability/Examples.agda) computes a die, a pushforward, an SD value and a two-step expectation by `refl`.
+
+## Joint weights, total probability and conditioning
+
+[Probability/Joint.agda](src/Probability/Joint.agda) works over any commutative semiring.
+- `total-expectation`: $E[f]=\sum_k E[f\cdot[\mathrm{part}=k]]$ for any map $\mathrm{part}:\mathrm{Fin}\,n\to\mathrm{Fin}\,K$. `total-probability` is its special case $\Pr[A]=\sum_k\Pr[A\wedge \mathrm{part}=k]$.
+- `E₂-first` and `E₂-second` marginalize joint weights.
+- `Independent C` says $C_{ij}=(\text{first }C)_i(\text{second }C)_j$. Under it, `E₂-independent` and `Pr-independent` factor $E[f(i)g(j)]$ and $\Pr[A(i)\wedge B(j)]$. `⊗-independent-total` shows that products of normalized weights are independent.
+
+[Probability/Conditional.agda](src/Probability/Conditional.agda) works over $\mathbb Q$. Conditioning on $B$ takes an instance of `NonZero (Pr w B)`.
+- `given w A B` is $\Pr[A\mid B]$, with `given-mul` ($\Pr[A\mid B]\Pr[B]=\Pr[A\wedge B]$), `bayes` and `total-probability-given`.
+- `expect-given` is $E[f\mid B_k]$ on the blocks of a partition. `tower` proves $E[f]=\sum_k E[f\mid B_k]\Pr[B_k]$.
+
+The Lean counterparts are `PMF.given` and `pr_mul_real_given` in `QL.Prob.Laws.Given`. There, conditioning on a null event returns the original distribution; here, the nonzero hypothesis is explicit.
 
 ## Fixed-weight vectors and the hypergeometric distribution
 

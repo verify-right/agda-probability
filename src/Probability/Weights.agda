@@ -17,6 +17,8 @@ open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Bool.Base using (Bool; true; false)
 open import Data.Fin.Permutation using (Permutation; _⟨$⟩ʳ_; _⟨$⟩ˡ_; inverseʳ)
 open import Relation.Binary.PropositionalEquality as E using (_≡_)
+open import Data.Fin.Properties using (_≟_)
+open import Relation.Nullary.Decidable using (does; yes; no)
 open import Matrix.Base semiring public
 open import Algebra.Properties.CommutativeMonoid.Sum +-commutativeMonoid using (sum-permute)
 open import Relation.Binary.Reasoning.Setoid setoid
@@ -137,6 +139,15 @@ indicator false = 0#
 -- The weight of an event.
 Pr : ∀ {n} → Weights n → (Fin n → Bool) → Carrier
 Pr w event = E w (λ i → indicator (event i))
+
+-- The identity matrix decides equality: I i j = [i = j].
+I-decide : ∀ {n} (i j : Fin n) → I i j ≡ indicator (does (i ≟ j))
+I-decide zero zero = E.refl
+I-decide zero (suc j) = E.refl
+I-decide (suc i) zero = E.refl
+I-decide (suc i) (suc j) with i ≟ j | I-decide i j
+... | yes _ | e = e
+... | no _ | e = e
 
 Pr-map : ∀ {n m} (f : Fin n → Fin m) (w : Weights n) event → Pr (map f w) event ≈ Pr w (λ i → event (f i))
 Pr-map f w event = E-map f w (λ j → indicator (event j))

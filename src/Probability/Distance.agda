@@ -207,6 +207,52 @@ SD-bind-bind-uniform {n} d v K L s ε close = QP.≤-trans hybrid
   E-commute ε = trans (sum-cong-≋ {n} (λ i → trans (QP.*-comm (weights d i) ε) (cong (ε ℚ.*_) (sym (QP.*-identityʳ _))))) (sym (*-distribˡ-sum {n} ε (λ i → weights d i ℚ.* 1ℚ)))
 
 ------------------------------------------------------------------------
+-- Products.
+
+-- ℓ¹ distance of joint weights.
+distance₂ : ∀ {n m} → Matrix n m → Matrix n m → ℚ
+distance₂ C D = sum (λ i → sum (λ j → ∣ C i j ℚ.- D i j ∣))
+
+SD₂ : ∀ {n m} → Matrix n m → Matrix n m → ℚ
+SD₂ C D = ½ ℚ.* distance₂ C D
+
+-- distance(w ⊗ w′, v ⊗ v′) ≤ distance(w, v)·total w′ + total v·distance(w′, v′).
+distance-⊗ : ∀ {n m} (w v : Weights n) (w′ v′ : Weights m) → Nonneg w′ → Nonneg v →
+  distance₂ (w ⊗ w′) (v ⊗ v′) ≤ distance w v ℚ.* total w′ ℚ.+ total v ℚ.* distance w′ v′
+distance-⊗ {n} {m} w v w′ v′ nw′ nv = QP.≤-trans (sum-mono (λ i → sum-mono (λ j → entry i j)))
+  (QP.≤-reflexive (trans (sum-cong-≋ {n} (λ i → ∑-distrib-+ {m} _ _))
+    (trans (∑-distrib-+ {n} _ _) (cong₂ ℚ._+_ left right))))
+  where
+  split-product : ∀ a b a′ b′ → a ℚ.* a′ ℚ.- b ℚ.* b′ ≡ (a ℚ.- b) ℚ.* a′ ℚ.+ b ℚ.* (a′ ℚ.- b′)
+  split-product = solve-∀
+  entry : ∀ i j → ∣ w i ℚ.* w′ j ℚ.- v i ℚ.* v′ j ∣ ≤ ∣ w i ℚ.- v i ∣ ℚ.* w′ j ℚ.+ v i ℚ.* ∣ w′ j ℚ.- v′ j ∣
+  entry i j = QP.≤-trans (QP.≤-reflexive (cong ∣_∣ (split-product (w i) (v i) (w′ j) (v′ j))))
+    (QP.≤-trans (QP.∣p+q∣≤∣p∣+∣q∣ ((w i ℚ.- v i) ℚ.* w′ j) (v i ℚ.* (w′ j ℚ.- v′ j))) (QP.≤-reflexive (cong₂ ℚ._+_ (abs-scale (w i ℚ.- v i) (nw′ j))
+      (trans (cong ∣_∣ (QP.*-comm (v i) _)) (trans (abs-scale (w′ j ℚ.- v′ j) (nv i)) (QP.*-comm _ (v i)))))))
+  left : sum (λ i → sum (λ j → ∣ w i ℚ.- v i ∣ ℚ.* w′ j)) ≡ distance w v ℚ.* total w′
+  left = trans (sum-cong-≋ {n} (λ i → trans (sym (*-distribˡ-sum {m} ∣ w i ℚ.- v i ∣ w′))
+      (cong (∣ w i ℚ.- v i ∣ ℚ.*_) (sum-cong-≋ {m} (λ j → sym (QP.*-identityʳ (w′ j)))))))
+    (sym (*-distribʳ-sum {n} (total w′) (λ i → ∣ w i ℚ.- v i ∣)))
+  right : sum (λ i → sum (λ j → v i ℚ.* ∣ w′ j ℚ.- v′ j ∣)) ≡ total v ℚ.* distance w′ v′
+  right = trans (sum-cong-≋ {n} (λ i → trans (sym (*-distribˡ-sum {m} (v i) (λ j → ∣ w′ j ℚ.- v′ j ∣)))
+      (cong (ℚ._* distance w′ v′) (sym (QP.*-identityʳ (v i))))))
+    (sym (*-distribʳ-sum {n} (distance w′ v′) (λ i → v i ℚ.* 1ℚ)))
+
+-- For distributions: SD(w ⊗ w′, v ⊗ v′) ≤ SD(w, v) + SD(w′, v′).
+SD-⊗ : ∀ {n m} (w v : Distribution n) (w′ v′ : Distribution m) →
+  SD₂ (weights w ⊗ weights w′) (weights v ⊗ weights v′) ≤ SD (weights w) (weights v) ℚ.+ SD (weights w′) (weights v′)
+SD-⊗ w v w′ v′ = QP.≤-trans (QP.*-monoˡ-≤-nonNeg ½ (distance-⊗ W V W′ V′ (nonneg w′) (nonneg v)))
+  (QP.≤-reflexive (trans (cong (½ ℚ.*_) totals) (QP.*-distribˡ-+ ½ (distance W V) (distance W′ V′))))
+  where
+  W = weights w
+  V = weights v
+  W′ = weights w′
+  V′ = weights v′
+  totals : distance W V ℚ.* total W′ ℚ.+ total V ℚ.* distance W′ V′ ≡ distance W V ℚ.+ distance W′ V′
+  totals = cong₂ ℚ._+_ (trans (cong (distance W V ℚ.*_) (normalized w′)) (QP.*-identityʳ (distance W V)))
+    (trans (cong (ℚ._* distance W′ V′) (normalized v)) (QP.*-identityˡ (distance W′ V′)))
+
+------------------------------------------------------------------------
 -- Couplings.
 
 -- [i ≠ j].
@@ -223,14 +269,6 @@ record Coupling {n} (w v : Weights n) : Set where
 open Coupling public
 
 private
-  I-decide : ∀ {n} (i j : Fin n) → I i j ≡ indicator (does (i ≟ j))
-  I-decide zero zero = refl
-  I-decide zero (suc j) = refl
-  I-decide (suc i) zero = refl
-  I-decide (suc i) (suc j) with i ≟ j | I-decide i j
-  ... | yes _ | e = e
-  ... | no _ | e = e
-
   -- Σⱼ f(j) = f(i) + Σⱼ f(j)[i ≠ j].
   diagonal-split : ∀ {n} (i : Fin n) (f : Fin n → ℚ) (eq : Fin n → Bool) → (∀ j → eq j ≡ does (i ≟ j)) →
     sum f ≡ f i ℚ.+ sum (λ j → f j ℚ.* indicator (not (eq j)))
