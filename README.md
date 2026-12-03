@@ -56,6 +56,10 @@ The factor composes:
 
 Sums over choice sequences are `Σ⟨ p ⟩`, with a weight `p m c` for choice $c$ among $m$. Uniform choices have weight 1; a biased choice procedure has its number of preimages as weight. [Probability/Examples.agda](src/Probability/Examples.agda) checks the counts $2$, $0$ and $12$ for $k=r=2$.
 
+## Lemire's reduction
+
+[Probability/Lemire.agda](src/Probability/Lemire.agda) studies the multiply-shift map $r\mapsto\lfloor rm/N\rfloor$ from $r<N$ to $\{0,\dots,m-1\}$, without the rejection step of [Lemire's algorithm (ACM TOMACS 29(1), 2019)](https://doi.org/10.1145/3230636). HQC uses it with $N=2^{32}$. With $q=\lfloor N/m\rfloor$, `lower` and `upper` prove that every $c<m$ has between $q$ and $q+1$ preimages. The fiber of $c$ is $\{r : cN\le rm<(c+1)N\}$. `below x` $=\#\{r<N : rm<x\}$ satisfies $x\le$ `below x`$\cdot m<x+m$ (`below-bounds`), and `fiber` writes the fiber size as `below`$((c+1)N)-$`below`$(cN)$. The example checks the fiber sizes $6,5,5$ for $N=16$, $m=3$.
+
 ## Joint weights, total probability and conditioning
 
 [Probability/Joint.agda](src/Probability/Joint.agda) works over any commutative semiring.
