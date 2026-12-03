@@ -38,6 +38,16 @@ A finite measure on $\{0,\dots,n-1\}$ is a weight vector $w:\mathrm{Fin}\,n\to R
 
 The corresponding Mathlib-based Lean statements are Anthropic's `QL.Prob.Pmf.Tv` (`tv_triangle`, `abs_pr_sub_le_tv`, `tv_map_le`), `QL.Prob.Distance.Rules` (`tv_bind_right`, `tv_bind_bind`, `tv_bind_bind_le`) and `QL.Prob.Pmf.Inequalities` (`mul_pr_le_ex`) in [formal-math](https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/proof/QL/Prob), stated there for real-valued PMFs. The Agda versions are finite, rational and computable, and are independent proofs rather than ports. [Probability/Examples.agda](src/Probability/Examples.agda) computes a die, a pushforward, an SD value and a two-step expectation by `refl`.
 
+## Multiplicative domination
+
+`Order.Properties.dominated`: if $w_i\le\tau v_i$ for all $i$, then $E_w[f]\le\tau\,E_v[f]$ for every $f\ge0$. With $f$ an indicator, `dominated-Pr` gives $\Pr_w[A]\le\tau\Pr_v[A]$. So a bound on a bad event proved for $v$ transfers to $w$ at the factor $\tau$, with no additive term. This is the form of the HQC v5.1 specification's Lemma 6.5 (from Proposition 6.2.1), which bounds the biased sampler `SampleFixedWeightVect` against the uniform one.
+
+The factor composes:
+- `dominated-bind` keeps $\tau$ under any nonnegative kernel, in particular under pushforward along a function.
+- `dominated-⊗` multiplies factors under independent products: $w\otimes w'\le\tau\tau'\,(v\otimes v')$.
+
+[Probability/Examples.agda](src/Probability/Examples.agda) checks Lemire's reduction $r\mapsto\lfloor 3r/4\rfloor$ of two random bits. It gives weights $(\tfrac12,\tfrac14,\tfrac14)$ on Fin 3, dominated by $\tfrac32$ times uniform.
+
 ## Joint weights, total probability and conditioning
 
 [Probability/Joint.agda](src/Probability/Joint.agda) works over any commutative semiring.

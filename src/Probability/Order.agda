@@ -91,3 +91,36 @@ module Properties {ℓ′} (O : Ordered ℓ′) where
     point i with event i in eq
     ... | true = ≤-trans (≤-reflexive (*-identityʳ a)) (large i eq)
     ... | false = ≤-trans (≤-reflexive (zeroʳ a)) (f≥0 i)
+
+  -- Multiplicative domination: if w ≤ τ·v pointwise, then E_w[f] ≤ τ·E_v[f]
+  -- for every f ≥ 0. With f an indicator, Pr_w[A] ≤ τ·Pr_v[A]: a bound
+  -- proved under v transfers to w at a factor τ, with no additive loss.
+  dominated : ∀ {n} {w v : Weights n} (τ : Carrier) → (∀ i → w i ≤ τ * v i) →
+    ∀ f → (∀ i → 0# ≤ f i) → E w f ≤ τ * E v f
+  dominated {n} {w} {v} τ wτv f f≥0 = ≤-trans (sum-mono point) (≤-reflexive (E-weights v τ f))
+    where
+    point : ∀ i → w i * f i ≤ (τ * v i) * f i
+    point i = ≤-trans (≤-reflexive (*-comm (w i) (f i)))
+      (≤-trans (*-mono-nonneg (f≥0 i) (wτv i)) (≤-reflexive (*-comm (f i) (τ * v i))))
+
+  dominated-Pr : ∀ {n} {w v : Weights n} (τ : Carrier) → (∀ i → w i ≤ τ * v i) →
+    ∀ A → Pr w A ≤ τ * Pr v A
+  dominated-Pr τ wτv A = dominated τ wτv (λ i → indicator (A i)) (λ i → indicator-nonneg (A i))
+
+  -- Domination is preserved by any nonnegative kernel, in particular by
+  -- pushing forward along a function (`deterministic`).
+  dominated-bind : ∀ {n m} {w v : Weights n} (τ : Carrier) → (∀ i → w i ≤ τ * v i) →
+    (K : Matrix n m) → (∀ i j → 0# ≤ K i j) → ∀ j → (w >>= K) j ≤ τ * (v >>= K) j
+  dominated-bind τ wτv K K≥0 j = dominated τ wτv (λ i → K i j) (λ i → K≥0 i j)
+
+  -- Factors multiply under independent products.
+  dominated-⊗ : ∀ {n m} {w v : Weights n} {w′ v′ : Weights m} (τ τ′ : Carrier) → Nonneg w → Nonneg w′ →
+    (∀ i → w i ≤ τ * v i) → (∀ j → w′ j ≤ τ′ * v′ j) → ∀ i j → (w ⊗ w′) i j ≤ (τ * τ′) * (v ⊗ v′) i j
+  dominated-⊗ {w = w} {v} {w′} {v′} τ τ′ nn nn′ wτv w′τv′ i j =
+    ≤-trans (≤-trans (≤-reflexive (*-comm (w i) (w′ j))) (*-mono-nonneg (nn′ j) (wτv i)))
+      (≤-trans (≤-reflexive (*-comm (w′ j) (τ * v i)))
+        (≤-trans (*-mono-nonneg (≤-trans (nn i) (wτv i)) (w′τv′ j)) (≤-reflexive (swap τ (v i) τ′ (v′ j)))))
+    where
+    swap : ∀ a b c d → (a * b) * (c * d) ≈ (a * c) * (b * d)
+    swap a b c d = trans (*-assoc a b (c * d)) (trans (*-cong refl (trans (sym (*-assoc b c d)) (trans (*-cong (*-comm b c) refl) (*-assoc c b d))))
+      (sym (*-assoc a c (b * d))))
