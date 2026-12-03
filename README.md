@@ -32,8 +32,10 @@ A finite measure on $\{0,\dots,n-1\}$ is a weight vector $w:\mathrm{Fin}\,n\to R
 - `event-bound`: $|\Pr_w[A]-\Pr_v[A]|\le\operatorname{SD}(w,v)$ for equal totals;
 - `SD-data-processing`: $\operatorname{SD}(wK,vK)\le\operatorname{SD}(w,v)$ for every stochastic $K$, including pushforward;
 - `coupling-bound`: $\operatorname{SD}(w,v)\le\Pr_C[i\ne j]$ for any `Coupling` $C$ of $w$ and $v$.
+- `SD-bind-right`: $\operatorname{SD}(wK,wL)\le E_w[i\mapsto\operatorname{SD}(K_i,L_i)]$ for $w\ge0$ (Lean `tv_bind_right`);
+- `SD-bind-bind`: $\operatorname{SD}(wK,vL)\le\operatorname{SD}(w,v)+E_w[i\mapsto\operatorname{SD}(K_i,L_i)]$ for stochastic $L$ (Lean `tv_bind_bind`). This is the weighted form. `SD-bind-bind-uniform` is the special case $\operatorname{SD}(wK,vL)\le\operatorname{SD}(w,v)+\varepsilon$ when every $\operatorname{SD}(K_i,L_i)\le\varepsilon$ (Lean `tv_bind_bind_le`).
 
-The corresponding Mathlib-based Lean statements are Anthropic's `QL.Prob.Pmf.Tv` (`tv_triangle`, `abs_pr_sub_le_tv`, `tv_map_le`) and `QL.Prob.Pmf.Inequalities` (`mul_pr_le_ex`) in [formal-math](https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/proof/QL/Prob), stated there for real-valued PMFs. The Agda versions are finite, rational and computable, and are independent proofs rather than ports. [Probability/Examples.agda](src/Probability/Examples.agda) computes a die, a pushforward, an SD value and a two-step expectation by `refl`.
+The corresponding Mathlib-based Lean statements are Anthropic's `QL.Prob.Pmf.Tv` (`tv_triangle`, `abs_pr_sub_le_tv`, `tv_map_le`), `QL.Prob.Distance.Rules` (`tv_bind_right`, `tv_bind_bind`, `tv_bind_bind_le`) and `QL.Prob.Pmf.Inequalities` (`mul_pr_le_ex`) in [formal-math](https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/lattices/proof/QL/Prob), stated there for real-valued PMFs. The Agda versions are finite, rational and computable, and are independent proofs rather than ports. [Probability/Examples.agda](src/Probability/Examples.agda) computes a die, a pushforward, an SD value and a two-step expectation by `refl`.
 
 ## Fixed-weight vectors and the hypergeometric distribution
 

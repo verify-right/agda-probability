@@ -162,6 +162,51 @@ SD-data-processing : ∀ {n m} (w v : Weights n) (K : Matrix n m) → Stochastic
 SD-data-processing w v K s = QP.*-monoˡ-≤-nonNeg ½ (data-processing w v K s)
 
 ------------------------------------------------------------------------
+-- Composition under bind.
+
+-- Same first step: the distance is at most the expected distance of the
+-- second steps. Only w ≥ 0 is needed.
+bind-right : ∀ {n m} (w : Weights n) (K L : Matrix n m) → Nonneg w →
+  distance (w >>= K) (w >>= L) ≤ E w (λ i → distance (K i) (L i))
+bind-right {n} {m} w K L nn = QP.≤-trans
+  (sum-mono (λ j → QP.≤-trans (QP.≤-reflexive (cong ∣_∣ (pull j))) (QP.≤-trans (abs-sum {n} (λ i → d i j ℚ.* w i))
+    (QP.≤-reflexive (sum-cong-≋ {n} (λ i → abs-scale (d i j) (nn i)))))))
+  (QP.≤-reflexive (trans (∑-comm {m} {n} (λ j i → ∣ d i j ∣ ℚ.* w i))
+    (sum-cong-≋ {n} (λ i → trans (sym (*-distribʳ-sum {m} (w i) (λ j → ∣ d i j ∣))) (QP.*-comm _ (w i))))))
+  where
+  d : Fin n → Fin m → ℚ
+  d i j = K i j ℚ.- L i j
+  pull : ∀ j → (w >>= K) j ℚ.- (w >>= L) j ≡ sum (λ i → d i j ℚ.* w i)
+  pull j = trans (cong₂ ℚ._-_ (sum-cong-≋ {n} (λ i → QP.*-comm (w i) (K i j))) (sum-cong-≋ {n} (λ i → QP.*-comm (w i) (L i j))))
+    (difference (λ i → K i j) (λ i → L i j) w)
+
+SD-bind-right : ∀ {n m} (w : Weights n) (K L : Matrix n m) → Nonneg w →
+  SD (w >>= K) (w >>= L) ≤ E w (λ i → SD (K i) (L i))
+SD-bind-right w K L nn = QP.≤-trans (QP.*-monoˡ-≤-nonNeg ½ (bind-right w K L nn))
+  (QP.≤-reflexive (sym (E-scale w ½ (λ i → distance (K i) (L i)))))
+
+-- Hybrid argument: SD(wK, vL) ≤ SD(w, v) + E_w[SD(Kᵢ, Lᵢ)]. The
+-- expectation is over the first experiment; L must be stochastic.
+SD-bind-bind : ∀ {n m} (w v : Weights n) (K L : Matrix n m) → Nonneg w → Stochastic L →
+  SD (w >>= K) (v >>= L) ≤ SD w v ℚ.+ E w (λ i → SD (K i) (L i))
+SD-bind-bind w v K L nn s = QP.≤-trans (SD-triangle (w >>= K) (w >>= L) (v >>= L))
+  (QP.≤-trans (QP.+-mono-≤ (SD-bind-right w K L nn) (SD-data-processing w v L s))
+    (QP.≤-reflexive (QP.+-comm (E w (λ i → SD (K i) (L i))) (SD w v))))
+
+-- Uniform version: if every SD(Kᵢ, Lᵢ) ≤ ε and w is a distribution, then
+-- SD(wK, vL) ≤ SD(w, v) + ε.
+SD-bind-bind-uniform : ∀ {n m} (d : Distribution n) (v : Weights n) (K L : Matrix n m) → Stochastic L →
+  ∀ ε → (∀ i → SD (K i) (L i) ≤ ε) → SD (weights d >>= K) (v >>= L) ≤ SD (weights d) v ℚ.+ ε
+SD-bind-bind-uniform {n} d v K L s ε close = QP.≤-trans hybrid
+  (QP.+-mono-≤ (QP.≤-refl {SD (weights d) v}) (QP.≤-trans (E-mono {n} {weights d} {λ i → SD (K i) (L i)} {λ _ → ε} (nonneg d) close)
+    (QP.≤-reflexive (trans (E-commute ε) (trans (cong (ε ℚ.*_) (normalized d)) (QP.*-identityʳ ε))))))
+  where
+  hybrid : SD (weights d >>= K) (v >>= L) ≤ SD (weights d) v ℚ.+ E (weights d) (λ i → SD (K i) (L i))
+  hybrid = SD-bind-bind (weights d) v K L (nonneg d) s
+  E-commute : ∀ ε → E (weights d) (λ _ → ε) ≡ ε ℚ.* total (weights d)
+  E-commute ε = trans (sum-cong-≋ {n} (λ i → trans (QP.*-comm (weights d i) ε) (cong (ε ℚ.*_) (sym (QP.*-identityʳ _))))) (sym (*-distribˡ-sum {n} ε (λ i → weights d i ℚ.* 1ℚ)))
+
+------------------------------------------------------------------------
 -- Couplings.
 
 -- [i ≠ j].
