@@ -467,3 +467,31 @@ module ColourExample where
 
   by-formula : FW.count (Match paint one-each) (vectors 6) ≡ 8
   by-formula = colours paint one-each
+
+------------------------------------------------------------------------
+-- The joint law of two overlaps (`Probability.PairOverlap.pair-law`):
+-- length 8, A = 11110000, B = 11001100, weight 4, both overlaps ≥ 2.
+-- Enumeration and the triple sum both give 40.
+
+module PairOverlapExample where
+  open import Data.Nat.Base using (ℕ; _≤ᵇ_)
+  open import Data.Bool.Base using (_∧_)
+  open import Probability.FixedWeight as FW using (vectors; weight; common; upto)
+  open import Probability.PairOverlap using (pair-law; term; module Regions)
+
+  maskA maskB : FW.Vector 8
+  maskA i = toℕ i ≤ᵇ 3
+  maskB i = (toℕ i % 4) ≤ᵇ 1
+
+  both : ℕ → ℕ → Bool
+  both x y = (2 ≤ᵇ x) ∧ (2 ≤ᵇ y)
+
+  by-enumeration : FW.count (λ v → (FW.weight v Data.Nat.Base.≡ᵇ 4) ∧ both (common maskA v) (common maskB v)) (vectors 8) ≡ 40
+  by-enumeration = refl
+
+  by-sum : upto (λ i → upto (λ j → upto (λ k → term maskA maskB 4 both i j k) (Regions.s₂ maskA maskB)) (Regions.s₁ maskA maskB)) (Regions.s₀ maskA maskB) ≡ 40
+  by-sum = refl
+
+  agree : FW.count (λ v → (FW.weight v Data.Nat.Base.≡ᵇ 4) ∧ both (common maskA v) (common maskB v)) (vectors 8) ≡ 40
+  agree = Relation.Binary.PropositionalEquality.trans (pair-law maskA maskB 4 both) by-sum
+    where import Relation.Binary.PropositionalEquality
