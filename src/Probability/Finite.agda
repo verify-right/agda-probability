@@ -99,26 +99,26 @@ same-does to from (yes x) (no ¬y) = ⊥-elim (¬y (to x))
 same-does to from (no ¬x) (yes y) = ⊥-elim (¬x (from y))
 same-does to from (no _) (no _) = refl
 
+does-true : ∀ {a} {X : Set a} (x : Dec X) → does x ≡ true → X
+does-true (yes x) _ = x
+does-true (no _) ()
+
+-- No listed element satisfies the decided predicate.
+count-absent : ∀ {a} {A : Set} {X : A → Set a} (d : ∀ x → Dec (X x)) xs → ¬ Any X xs → count (λ x → does (d x)) xs ≡ 0
+count-absent d [] _ = refl
+count-absent d (x ∷ xs) ¬any with d x
+... | yes p = ⊥-elim (¬any (here p))
+... | no _ = count-absent d xs (¬any ∘ there)
+
 private
-  does-true : ∀ {a} {X : Set a} (x : Dec X) → does x ≡ true → X
-  does-true (yes x) _ = x
-  does-true (no _) ()
-
-  -- No listed element satisfies the decided predicate.
-  count-absent : ∀ {a} {A : Set} {X : A → Set a} (d : ∀ x → Dec (X x)) xs → ¬ Any X xs → count (λ x → does (d x)) xs ≡ 0
-  count-absent d [] _ = refl
-  count-absent d (x ∷ xs) ¬any with d x
-  ... | yes p = ⊥-elim (¬any (here p))
-  ... | no _ = count-absent d xs (¬any ∘ there)
-
   count-present : ∀ {a} {A : Set} {X : A → Set a} (d : ∀ x → Dec (X x)) xs {n} → count (λ x → does (d x)) xs ≡ suc n → Any X xs
   count-present d (x ∷ xs) e with d x
   ... | yes p = here p
   ... | no _ = there (count-present d xs e)
 
-  lookup-all : ∀ {a b} {A : Set} {X : A → Set a} {Y : A → Set b} {xs} → All X xs → Any Y xs → Σ A (λ x → X x × Y x)
-  lookup-all (px ∷ _) (here py) = _ , px , py
-  lookup-all (_ ∷ pxs) (there i) = lookup-all pxs i
+lookup-all : ∀ {a b} {A : Set} {X : A → Set a} {Y : A → Set b} {xs} → All X xs → Any Y xs → Σ A (λ x → X x × Y x)
+lookup-all (px ∷ _) (here py) = _ , px , py
+lookup-all (_ ∷ pxs) (there i) = lookup-all pxs i
 
 ------------------------------------------------------------------------
 -- Finite setoids.
