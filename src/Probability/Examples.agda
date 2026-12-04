@@ -336,3 +336,12 @@ module ShellIdentities where
   truncation : L.map (λ j → countList (λ e → (weight e Data.Nat.Base.≡ᵇ 3) Data.Bool.Base.∧ (weight (truncate {3} {2} e) Data.Nat.Base.≡ᵇ j)) (vectors 5)) (upTo 4)
              ≡ 0 ∷ 3 ∷ 6 ∷ 1 ∷ []
   truncation = refl
+
+-- Words of length 6 starting with 0, with 2 ones, by number of descents:
+-- C(2, j)·C(3, j) = 1, 6, 3.
+module DescentCounts where
+  open import Data.List.Base as L using (upTo; _∷_; [])
+  open import Probability.Descents using (starting)
+
+  by-descents : L.map (starting false 5 2) (upTo 3) ≡ 1 ∷ 6 ∷ 3 ∷ []
+  by-descents = refl
