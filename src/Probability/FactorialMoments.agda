@@ -8,6 +8,8 @@
 -- Enlarging the events Aⱼ and B does not decrease S_k(A; B)
 -- (`conjunction-sum-mono`), so the k-set sums may be bounded through
 -- larger events, such as decoder failures through competitor events.
+-- If every k-set has Pr[B ∧ ⋀_{j∈S} Aⱼ] ≤ q, then S_k(A; B) ≤ C(J, k)·q
+-- (`conjunction-sum-bound`); sets are Boolean masks with k true entries.
 open import Algebra.Bundles using (CommutativeSemiring)
 module Probability.FactorialMoments {c ℓ} (R : CommutativeSemiring c ℓ) where
 
@@ -35,6 +37,12 @@ elementary {suc J} (suc k) x = elementary (suc k) (λ j → x (suc j)) + x zero 
 count : ∀ {J} → (Fin J → Bool) → ℕ
 count {zero} b = 0
 count {suc J} b = (if b zero then 1 else 0) ℕ.+ count (λ j → b (suc j))
+  where open import Data.Bool.Base using (if_then_else_)
+
+-- ⋀_{j : s j} Aⱼ(ω), the conjunction over the set with mask s.
+conj : ∀ {n J} → (Fin J → Fin n → Bool) → (Fin J → Bool) → Fin n → Bool
+conj {J = zero} A s ω = true
+conj {J = suc J} A s ω = (if s zero then A zero ω else true) ∧ conj (λ j → A (suc j)) (λ j → s (suc j)) ω
   where open import Data.Bool.Base using (if_then_else_)
 
 ------------------------------------------------------------------------
@@ -158,3 +166,48 @@ module Bounds {ℓ′} (O : Ordered ℓ′) where
   conjunction-sum-mono {J = suc J} nn (suc k) hA hB = +-mono
     (conjunction-sum-mono nn (suc k) (λ j → hA (suc j)) hB)
     (conjunction-sum-mono nn k (λ j → hA (suc j)) (λ ω → ∧-mono (hB ω) (hA zero ω)))
+
+  private
+    Pr-cong : ∀ {n} (w : Weights n) {f g : Fin n → Bool} → (∀ ω → f ω ≡ g ω) → Pr w f ≈ Pr w g
+    Pr-cong {n} w h = E-cong {n} (λ _ → refl) (λ ω → reflexive (E.cong indicator (h ω)))
+
+    ∧-true : ∀ b → b ∧ true ≡ b
+    ∧-true false = E.refl
+    ∧-true true = E.refl
+
+    ∧-assoc : ∀ a b c → (a ∧ b) ∧ c ≡ a ∧ (b ∧ c)
+    ∧-assoc false b c = E.refl
+    ∧-assoc true b c = E.refl
+
+    -- The mask with no true entry.
+    none : ∀ {J} → Fin J → Bool
+    none _ = false
+
+    count-none : ∀ J → count (none {J}) ≡ 0
+    count-none zero = E.refl
+    count-none (suc J) = count-none J
+
+    conj-none : ∀ {n J} (A : Fin J → Fin n → Bool) ω → conj A none ω ≡ true
+    conj-none {J = zero} A ω = E.refl
+    conj-none {J = suc J} A ω = conj-none (λ j → A (suc j)) ω
+
+  -- If Pr[B ∧ ⋀_{j∈S} Aⱼ] ≤ q for every set S of k indices, then S_k(A; B) ≤ C(J, k)·q.
+  conjunction-sum-bound : ∀ {n J} (w : Weights n) k (A : Fin J → Fin n → Bool) (B : Fin n → Bool) (q : Carrier) →
+    (∀ s → count s ≡ k → Pr w (λ ω → B ω ∧ conj A s ω) ≤ q) →
+    conjunction-sum w k A B ≤ ofℕ (choose J k) * q
+  conjunction-sum-bound {J = J} w zero A B q h = ≤-trans
+    (≤-reflexive (Pr-cong w (λ ω → E.trans (E.sym (∧-true (B ω))) (E.cong (B ω ∧_) (E.sym (conj-none A ω))))))
+    (≤-trans (h none (count-none J)) (≤-reflexive (sym (trans (*-cong (×-homo-1 1#) refl) (*-identityˡ q)))))
+  conjunction-sum-bound {J = zero} w (suc k) A B q h = ≤-reflexive (sym (zeroˡ q))
+  conjunction-sum-bound {J = suc J} w (suc k) A B q h = ≤-trans
+    (+-mono (conjunction-sum-bound w (suc k) A′ B q (λ s c → h (cons false s) c))
+            (conjunction-sum-bound w k A′ (λ ω → B ω ∧ A zero ω) q
+              (λ s c → ≤-trans (≤-reflexive (Pr-cong w (λ ω → ∧-assoc (B ω) (A zero ω) (conj A′ s ω))))
+                                (h (cons true s) (E.cong suc c)))))
+    (≤-reflexive (sym (trans (*-cong (×-homo-+ 1# (choose J k) (choose J (suc k))) refl)
+      (trans (distribʳ q (ofℕ (choose J k)) (ofℕ (choose J (suc k)))) (+-comm _ _)))))
+    where
+    A′ = λ j → A (suc j)
+    cons : Bool → (Fin J → Bool) → Fin (suc J) → Bool
+    cons b s zero = b
+    cons b s (suc j) = s j
