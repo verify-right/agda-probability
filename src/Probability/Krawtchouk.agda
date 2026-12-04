@@ -227,3 +227,62 @@ three-term (suc A) m (suc B) =
            (cong₂ (λ p q → p - q) (cong₂ _*_ (cong (λ t → + m - t) (c-suc A)) (K-in A m (suc B))) (cong₂ _*_ (cong (λ t → + m + t) (c-suc A)) (K-in A m B)))
     (in-step (+ B) (+ m) (+ A) (K A m (3 ℕ.+ B)) (K A m (2 ℕ.+ B)) (K A m (suc B)) (K A m B)
       (form₁ A m B (three-term A m (suc B))) (form₂ A m B (three-term A m B)))
+
+------------------------------------------------------------------------
+-- K = C(n, B) − 2·odd-terms n A B.
+
+open import Data.Nat.Base using (_≤_)
+open import Probability.FixedWeight using (count; choose; odd-overlap; fixed-weight-count; upto)
+open import Probability.ParityMonotone using (odd-terms)
+open import Probability.ParityBias using (weight-prefix; zeros-prefix; bias-num)
+open import Data.Nat.Base using (_∸_)
+import Data.Nat.Properties as NP
+
+private
+  [_]ℕ : Bool → ℕ
+  [ b ]ℕ = if b then 1 else 0
+
+  Σ-count : ∀ {X : Set} (f : X → ℤ) (p r : X → Bool) → (∀ v → f v + + (2 ℕ.* [ p v ]ℕ) ≡ + [ r v ]ℕ) →
+    ∀ xs → Σ f xs + + (2 ℕ.* count p xs) ≡ + count r xs
+  Σ-count f p r pt [] = refl
+  Σ-count f p r pt (v ∷ xs) =
+    trans (cong (λ t → Σ f (v ∷ xs) + t) (trans (cong +_ (NP.*-distribˡ-+ 2 [ p v ]ℕ (count p xs))) (ZP.pos-+ (2 ℕ.* [ p v ]ℕ) (2 ℕ.* count p xs))))
+      (trans (sw (f v) (Σ f xs) (+ (2 ℕ.* [ p v ]ℕ)) (+ (2 ℕ.* count p xs)))
+        (trans (cong₂ _+_ (pt v) (Σ-count f p r pt xs)) (sym (ZP.pos-+ [ r v ]ℕ (count r xs)))))
+    where
+    sw : ∀ a b c d → a + b + (c + d) ≡ (a + c) + (b + d)
+    sw = solve-∀
+
+signed-count : ∀ A m B → A ≤ A ℕ.+ m →
+  K A m B + + (2 ℕ.* odd-terms (A ℕ.+ m) A B) ≡ + choose (A ℕ.+ m) B
+signed-count A m B A≤n =
+  trans (cong (λ t → K A m B + + (2 ℕ.* t)) (sym odd-eq))
+    (trans (Σ-count _ p r pt (vectors n)) (cong +_ (fixed-weight-count n B)))
+  where
+  n = A ℕ.+ m
+  x = prefix A n
+  p r : Vector n → Bool
+  p v = (weight v ≡ᵇ B) ∧ odd (common x v)
+  r v = weight v ≡ᵇ B
+  pt : ∀ v → (if weight v ≡ᵇ B then sgn (odd (common x v)) else 0ℤ) + + (2 ℕ.* [ p v ]ℕ) ≡ + [ r v ]ℕ
+  pt v with weight v ≡ᵇ B
+  ... | false = refl
+  ... | true with odd (common x v)
+  ...   | true = refl
+  ...   | false = refl
+  odd-eq : count p (vectors n) ≡ odd-terms n A B
+  odd-eq = trans (odd-overlap x B) (cong₂ (λ a z → upto (λ j → if odd j then choose a j ℕ.* choose z (B ∸ j) else 0) B) (weight-prefix A n A≤n) (zeros-prefix A n A≤n))
+
+-- Under 2·odd-terms ≤ C(n, B), K is the bias numerator.
+K-bias : ∀ A m B → 2 ℕ.* odd-terms (A ℕ.+ m) A B ≤ choose (A ℕ.+ m) B → K A m B ≡ + bias-num (A ℕ.+ m) A B
+K-bias A m B le = cancel (K A m B) (+ bias-num n A B) (+ (2 ℕ.* O))
+  (trans (signed-count A m B (NP.m≤m+n A m)) (trans (cong +_ (sym (trans (NP.+-comm (C ∸ 2 ℕ.* O) (2 ℕ.* O)) (NP.m+[n∸m]≡n le)))) (ZP.pos-+ (C ∸ 2 ℕ.* O) (2 ℕ.* O))))
+  where
+  n = A ℕ.+ m
+  O = odd-terms n A B
+  C = choose n B
+  cancel : ∀ a b c → a + c ≡ b + c → a ≡ b
+  cancel a b c e = trans (sym (id a c)) (trans (cong (λ t → t - c) e) (id b c))
+    where
+    id : ∀ x c → x + c - c ≡ x
+    id = solve-∀
