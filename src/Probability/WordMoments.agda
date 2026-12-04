@@ -236,3 +236,23 @@ same-sums : ∀ {A B : Set} (s : A → ℕ) (t : B → ℕ) N → (∀ x → s x
   ∀ F → total (λ x → if p x then F (s x) else 0) xs ≡ total (λ y → if q y then F (t y) else 0) ys
 same-sums s t N bs bt p q xs ys same F =
   trans (by-value s N bs p F xs) (trans (upto-cong (λ v → cong (F v *_) (same v)) N) (sym (by-value t N bt q F ys)))
+
+-- 2·#{c ∧ p ∧ q} + #{c ∧ (p ⊕ q)} = #{c ∧ p} + #{c ∧ q}.
+pair-count : ∀ {A : Set} (c p q : A → Bool) xs →
+  2 * count (λ x → c x ∧ (p x ∧ q x)) xs + count (λ x → c x ∧ (p x xor q x)) xs ≡ count (λ x → c x ∧ p x) xs + count (λ x → c x ∧ q x) xs
+pair-count c p q [] = refl
+pair-count c p q (x ∷ xs) = trans (rearrange [ c x ∧ (p x ∧ q x) ] [ c x ∧ (p x xor q x) ] (count (λ x → c x ∧ (p x ∧ q x)) xs) (count (λ x → c x ∧ (p x xor q x)) xs))
+  (trans (cong₂ _+_ (head (c x) (p x) (q x)) (pair-count c p q xs)) (swap [ c x ∧ p x ] [ c x ∧ q x ] _ _))
+  where
+  rearrange : ∀ a b s t → 2 * (a + s) + (b + t) ≡ (2 * a + b) + (2 * s + t)
+  rearrange = solve-∀
+  swap : ∀ a b s t → (a + b) + (s + t) ≡ (a + s) + (b + t)
+  swap = solve-∀
+  head : ∀ c p q → 2 * [ c ∧ (p ∧ q) ] + [ c ∧ (p xor q) ] ≡ [ c ∧ p ] + [ c ∧ q ]
+  head false p q = refl
+  head true p q = pair-indicator p q
+
+-- Σ_{i < n} c = n·c.
+sum-constant : ∀ n c → sum {n} (λ _ → c) ≡ n * c
+sum-constant zero c = refl
+sum-constant (suc n) c = cong (c +_) (sum-constant n c)
