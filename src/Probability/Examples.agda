@@ -441,3 +441,29 @@ module ErasureDominance where
 
   failure-dominated : E⃗ (λ _ → p) fail₂ ≤ E⃗ (λ _ → p′) fail₂
   failure-dominated = Coordinates.hybrid states (λ _ → p) (λ _ → p′) (λ _ → p′-dominates) fail₂ (monotone 2 0)
+
+------------------------------------------------------------------------
+-- The multivariate hypergeometric count (`Probability.Colours`): six
+-- coordinates coloured 0,0,1,1,2,2; vectors with one 1 of each colour.
+-- Both sides evaluate to 2·2·2 = 8.
+
+module ColourExample where
+  open import Data.Nat.Base using (ℕ)
+  open import Probability.Colours using (Match; colours; prod)
+  open import Probability.FixedWeight as FW using (vectors)
+
+  paint : Fin 6 → Fin 3
+  paint zero = zero
+  paint (suc zero) = zero
+  paint (suc (suc zero)) = suc zero
+  paint (suc (suc (suc zero))) = suc zero
+  paint (suc (suc (suc (suc _)))) = suc (suc zero)
+
+  one-each : Fin 3 → ℕ
+  one-each _ = 1
+
+  by-enumeration : FW.count (Match paint one-each) (vectors 6) ≡ 8
+  by-enumeration = refl
+
+  by-formula : FW.count (Match paint one-each) (vectors 6) ≡ 8
+  by-formula = colours paint one-each
