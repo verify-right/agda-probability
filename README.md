@@ -141,7 +141,7 @@ So for $v$ uniform among vectors of weight $b$, $\Pr[\lvert A\cap v\rvert=j]=\bi
 
 [Characters.agda](src/Probability/Characters.agda) works with characters $\chi(p)=\sum_x(-1)^{[p(x)]}$ of events over a finite sample list, so that $\chi(p)+2\#\{p\}=\#xs$ (`χ-count`). Independent bits multiply characters: on a product of sample lists, $\chi(p(s)\oplus q(t))=\chi(p)\chi(q)$ (`xor-character`). For a random word $f$, `first-character` gives $2\sum_x\lvert f(x)\rvert=\sum_i(\#xs-\chi(f_i))$. `second-character` gives $4\sum_x\lvert f(x)\rvert^2=\sum_{i,j}(\#xs-\chi(f_i)-\chi(f_j)+\chi(f_i\oplus f_j))$. Together, the variance of the weight of a sum of independent random words is determined by the single and pair characters of the summands. `χ-cartesian`, `count-filterᵇ` and `totalℤ-affine` compute characters over products of filtered sample lists, such as words of fixed weight.
 
-[ListTotals.agda](src/Probability/ListTotals.agda) gives the list laws of natural-number totals $\sum_{x\in xs}g(x)$: over concatenations, maps, Cartesian products (`total-cartesian`: $\sum_{xs\times ys}=\sum_x\sum_y$) and filtered lists (`total-filterᵇ`). `total-gated` evaluates a gated sum whose gated terms are all equal to $c$ as $\#\{q\}\cdot c$.
+[ListTotals.agda](src/Probability/ListTotals.agda) gives the list laws of natural-number totals $\sum_{x\in xs}g(x)$: over concatenations, maps, Cartesian products (`total-cartesian`: $\sum_{xs\times ys}=\sum_x\sum_y$) and filtered lists (`total-filterᵇ`); constants factor out (`total-scale`). `total-gated` evaluates a gated sum whose gated terms are all equal to $c$ as $\#\{q\}\cdot c$.
 
 ## Matrices
 
