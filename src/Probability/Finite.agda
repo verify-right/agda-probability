@@ -19,7 +19,8 @@
 --     preserves sums.
 --
 -- Instances: `fin n` and vectors of a finite setoid (`vectors`), with
--- Σ_{x ∷ v} g = Σ_x Σ_v g(x ∷ v) (`sum-cons`). `transport` moves a
+-- Σ_{x ∷ v} g = Σ_x Σ_v g(x ∷ v) (`sum-cons`) and Σ_v Π_j g_j(v_j) =
+-- Π_j Σ_x g_j(x) (`sum-product`). `transport` moves a
 -- finite setoid along a map with a section (for example Fin p → ℤ/p);
 -- `reequate` moves it to an equivalent relation on the same carrier.
 module Probability.Finite where
@@ -67,6 +68,9 @@ total-concatMap : ∀ {A B : Set} (g : B → ℕ) (f : A → List B) xs →
   total g (concatMap f xs) ≡ total (λ x → total g (f x)) xs
 total-concatMap g f [] = refl
 total-concatMap g f (x ∷ xs) = trans (total-++ g (f x) (concatMap f xs)) (cong (total g (f x) +_) (total-concatMap g f xs))
+
+total-scaleʳ : ∀ {A : Set} c (g : A → ℕ) xs → total (λ x → g x * c) xs ≡ total g xs * c
+total-scaleʳ c g xs = trans (total-cong (λ x → NP.*-comm (g x) c) xs) (trans (total-scale c g xs) (NP.*-comm c (total g xs)))
 
 total-mono : ∀ {A : Set} {u v : A → ℕ} → (∀ x → u x ≤ v x) → ∀ xs → total u xs ≤ total v xs
 total-mono le [] = z≤n
@@ -314,4 +318,25 @@ module _ {ℓ} {S : Setoid 0ℓ ℓ} (FS : Finite S) where
     FS.sum (λ _ → FS.size ^ k)  ≡⟨ trans (FS.sum-cong (λ _ → sym (NP.*-identityʳ (FS.size ^ k)))) (total-scale (FS.size ^ k) (λ _ → 1) FS.elements) ⟩
     FS.size ^ k * FS.sum (λ _ → 1) ≡⟨ trans (cong (FS.size ^ k *_) FS.sum-one) (NP.*-comm (FS.size ^ k) FS.size) ⟩
     FS.size ^ suc k ∎
+    where open P.≡-Reasoning
+
+  -- Π_{j<k} g_j(v_j) sums to Π_{j<k} Σ_x g_j(x): coordinates of a uniform
+  -- vector are independent.
+  product : ∀ {k} → (Fin k → ℕ) → ℕ
+  product {zero} h = 1
+  product {suc k} h = h F.zero * product (h ∘ F.suc)
+
+  sum-product : ∀ k (g : Fin k → S.Carrier → ℕ) →
+    sum (vectors k) (λ v → product (λ j → g j (Data.Vec.Base.lookup v j))) ≡ product (λ j → FS.sum (g j))
+  sum-product zero g = refl
+  sum-product (suc k) g = begin
+    sum (vectors (suc k)) (λ v → product (λ j → g j (Data.Vec.Base.lookup v j)))
+      ≡⟨ sum-cons k _ ⟩
+    FS.sum (λ x → sum (vectors k) (λ v → g F.zero x * product (λ j → g (F.suc j) (Data.Vec.Base.lookup v j))))
+      ≡⟨ FS.sum-cong (λ x → total-scale (g F.zero x) _ (elements (vectors k))) ⟩
+    FS.sum (λ x → g F.zero x * sum (vectors k) (λ v → product (λ j → g (F.suc j) (Data.Vec.Base.lookup v j))))
+      ≡⟨ FS.sum-cong (λ x → cong (g F.zero x *_) (sum-product k (g ∘ F.suc))) ⟩
+    FS.sum (λ x → g F.zero x * product (λ j → FS.sum (g (F.suc j))))
+      ≡⟨ total-scaleʳ (product (λ j → FS.sum (g (F.suc j)))) (g F.zero) FS.elements ⟩
+    FS.sum (g F.zero) * product (λ j → FS.sum (g (F.suc j))) ∎
     where open P.≡-Reasoning
