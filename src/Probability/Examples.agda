@@ -345,3 +345,26 @@ module DescentCounts where
 
   by-descents : L.map (starting false 5 2) (upTo 3) ≡ 1 ∷ 6 ∷ 3 ∷ []
   by-descents = refl
+
+-- Fibres of x ↦ x mod 2 on Fin 6: three preimages over each point, so
+-- Σ_x g(x mod 2) = 3·(g 0 + g 1). Pairs over Fin 3 are 9 elements, and
+-- the sum of the first coordinates is 3·(0 + 1 + 2).
+module FiniteSums where
+  open import Data.Nat.Base using (_+_; _*_)
+  open import Data.Fin.Base using (toℕ)
+  open import Data.Fin.Base as Fin using ()
+  open import Data.Vec.Base using (_∷_; head)
+  open import Data.List.Base as L using (_∷_; [])
+  open import Probability.Finite using (fin; size; module Map) renaming (vectors to tuples; sum to Σ)
+
+  half : Fin 6 → Fin 2
+  half x = Fin.fromℕ< (Data.Nat.DivMod.m%n<n (toℕ x) 2)
+    where import Data.Nat.DivMod
+
+  open Map (fin 6) (fin 2) half using (fibre)
+
+  fibres : (fibre zero ,′ fibre (suc zero)) ≡ (3 ,′ 3)
+  fibres = refl
+
+  pairs : (size (tuples (fin 3) 2) ,′ Σ (tuples (fin 3) 2) (λ v → toℕ (head v))) ≡ (9 ,′ 9)
+  pairs = refl
