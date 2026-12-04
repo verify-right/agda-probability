@@ -19,9 +19,9 @@
 --     preserves sums.
 --
 -- Instances: `fin n` and vectors of a finite setoid (`vectors`), with
--- Σ_{x ∷ v} g = Σ_x Σ_v g(x ∷ v) (`sum-cons`). `reequate` moves a
--- finite setoid to an equivalent relation on the same carrier, for
--- example from pointwise equality of vectors to _≡_.
+-- Σ_{x ∷ v} g = Σ_x Σ_v g(x ∷ v) (`sum-cons`). `transport` moves a
+-- finite setoid along a map with a section (for example Fin p → ℤ/p);
+-- `reequate` moves it to an equivalent relation on the same carrier.
 module Probability.Finite where
 
 open import Level using (Level; 0ℓ)
@@ -246,6 +246,18 @@ private
 
 fin : ∀ n → Finite (P.setoid (Fin n))
 fin n = record { elements = fins n ; _≟_ = FP._≟_ ; once = fins-once n }
+
+-- The image of a finite setoid under a map with a section: f (g y) ≈ y,
+-- and f x ≈ y exactly when x ≈ g y.
+transport : ∀ {ℓ ℓ′} {S : Setoid 0ℓ ℓ} {T : Setoid 0ℓ ℓ′} → Finite S → (Td : Decidable (Setoid._≈_ T))
+  (f : Setoid.Carrier S → Setoid.Carrier T) (g : Setoid.Carrier T → Setoid.Carrier S) →
+  (∀ {x y} → Setoid._≈_ T y (f x) → Setoid._≈_ S (g y) x) → (∀ {x y} → Setoid._≈_ S (g y) x → Setoid._≈_ T y (f x)) →
+  Finite T
+transport FS Td f g to from = record
+  { elements = map f (Finite.elements FS)
+  ; _≟_ = Td
+  ; once = λ y → trans (count-map _ f (Finite.elements FS))
+      (trans (count-cong (λ x → same-does to from (Td y (f x)) (Finite._≟_ FS (g y) x)) (Finite.elements FS)) (Finite.once FS (g y))) }
 
 -- The same elements are finite for an equivalent relation.
 reequate : ∀ {ℓ ℓ′} {S : Setoid 0ℓ ℓ} (FS : Finite S) {_≈′_ : Rel (Setoid.Carrier S) ℓ′} (eqv : IsEquivalence _≈′_) →
