@@ -279,27 +279,34 @@ by-common A b f xs = trans (count-total _ xs) (trans (total-cong point xs)
     zero-terms (suc b′) = cong₂ _+_ (zero-terms b′) (cong indicator (∧-false (f (suc b′))))
   ... | true = sym (select f (common A v) b (NP.≤-trans (common≤weight A v) (NP.≤-reflexive (NP.≡ᵇ⇒≡ _ _ (true⇒T wb)))))
 
--- Intersection parity: the number of v with |v| = b and |A ∧ v| odd is
--- Σ_{j ≤ b, j odd} C(|A|, j)·C(zeros A, b − j).
 odd : ℕ → Bool
 odd zero = false
 odd (suc n) = Data.Bool.Base.not (odd n)
   where import Data.Bool.Base
 
-odd-overlap : ∀ {n} (A : Vector n) b →
-  count (λ v → (weight v ≡ᵇ b) ∧ odd (common A v)) (vectors n)
-    ≡ upto (λ j → if odd j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0) b
-odd-overlap {n} A b = trans (by-common A b odd (vectors n)) (upto-cong′ b (λ j j≤b → term j j≤b))
+-- The law of the overlap: for any property f of |A ∧ v|,
+--   |{v : |v| = b, f(|A ∧ v|)}| = Σ_{j ≤ b} [f j]·C(|A|, j)·C(zeros A, b − j).
+overlap-law : ∀ {n} (A : Vector n) b (f : ℕ → Bool) →
+  count (λ v → (weight v ≡ᵇ b) ∧ f (common A v)) (vectors n)
+    ≡ upto (λ j → if f j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0) b
+overlap-law {n} A b f = trans (by-common A b f (vectors n)) (upto-cong′ b (λ j j≤b → term j j≤b))
   where
   upto-cong′ : ∀ b {g h : ℕ → ℕ} → (∀ j → j ℕ.≤ b → g j ≡ h j) → upto g b ≡ upto h b
   upto-cong′ zero e = e 0 ℕ.z≤n
   upto-cong′ (suc b) e = cong₂ _+_ (upto-cong′ b (λ j j≤b → e j (NP.m≤n⇒m≤1+n j≤b))) (e (suc b) NP.≤-refl)
-  term : ∀ j → j ℕ.≤ b → (if odd j then count (Event A b j) (vectors n) else 0)
-                        ≡ (if odd j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0)
-  term j j≤b with odd j
+  term : ∀ j → j ℕ.≤ b → (if f j then count (Event A b j) (vectors n) else 0)
+                        ≡ (if f j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0)
+  term j j≤b with f j
   ... | false = refl
   ... | true = trans (count-cong (λ v → cong (λ c → (weight v ≡ᵇ c) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
                      (hypergeometric A j (b ℕ.∸ j))
+
+-- Intersection parity: the number of v with |v| = b and |A ∧ v| odd is
+-- Σ_{j ≤ b, j odd} C(|A|, j)·C(zeros A, b − j).
+odd-overlap : ∀ {n} (A : Vector n) b →
+  count (λ v → (weight v ≡ᵇ b) ∧ odd (common A v)) (vectors n)
+    ≡ upto (λ j → if odd j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0) b
+odd-overlap A b = overlap-law A b odd
 
 ------------------------------------------------------------------------
 -- Weights are invariant under permutations of coordinates.
