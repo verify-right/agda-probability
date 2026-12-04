@@ -22,7 +22,8 @@
 -- Σ_{x ∷ v} g = Σ_x Σ_v g(x ∷ v) (`sum-cons`) and Σ_v Π_j g_j(v_j) =
 -- Π_j Σ_x g_j(x) (`sum-product`). `transport` moves a
 -- finite setoid along a map with a section (for example Fin p → ℤ/p);
--- `reequate` moves it to an equivalent relation on the same carrier.
+-- `reequate` moves it to an equivalent relation on the same carrier, and
+-- `redecide` replaces its decision procedure. `bool` lists the Booleans.
 module Probability.Finite where
 
 open import Level using (Level; 0ℓ)
@@ -263,6 +264,19 @@ transport FS Td f g to from = record
   ; once = λ y → trans (count-map _ f (Finite.elements FS))
       (trans (count-cong (λ x → same-does to from (Td y (f x)) (Finite._≟_ FS (g y) x)) (Finite.elements FS)) (Finite.once FS (g y))) }
 
+-- The same elements with another decision procedure.
+redecide : ∀ {ℓ} {S : Setoid 0ℓ ℓ} → Finite S → Decidable (Setoid._≈_ S) → Finite S
+redecide FS d = record
+  { elements = Finite.elements FS
+  ; _≟_ = d
+  ; once = λ x → trans (count-cong (λ y → same-does (λ e → e) (λ e → e) (d x y) (Finite._≟_ FS x y)) (Finite.elements FS))
+      (Finite.once FS x) }
+
+-- Booleans.
+bool : Finite (P.setoid Bool)
+bool = record { elements = false ∷ true ∷ [] ; _≟_ = Data.Bool.Properties._≟_ ; once = λ { false → refl ; true → refl } }
+  where import Data.Bool.Properties
+
 -- The same elements are finite for an equivalent relation.
 reequate : ∀ {ℓ ℓ′} {S : Setoid 0ℓ ℓ} (FS : Finite S) {_≈′_ : Rel (Setoid.Carrier S) ℓ′} (eqv : IsEquivalence _≈′_) →
   (∀ {x y} → Setoid._≈_ S x y → x ≈′ y) → (∀ {x y} → x ≈′ y → Setoid._≈_ S x y) → Finite (record { isEquivalence = eqv })
@@ -340,3 +354,7 @@ module _ {ℓ} {S : Setoid 0ℓ ℓ} (FS : Finite S) where
       ≡⟨ total-scaleʳ (product (λ j → FS.sum (g (F.suc j)))) (g F.zero) FS.elements ⟩
     FS.sum (g F.zero) * product (λ j → FS.sum (g (F.suc j))) ∎
     where open P.≡-Reasoning
+
+-- Vectors under propositional equality.
+vectors≡ : ∀ {A : Set} → Finite (P.setoid A) → ∀ k → Finite (P.setoid (Vec A k))
+vectors≡ FA k = reequate (vectors FA k) P.isEquivalence PW.Pointwise-≡⇒≡ PW.≡⇒Pointwise-≡
