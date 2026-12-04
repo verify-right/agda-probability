@@ -318,3 +318,21 @@ module FailureCounts where
   laws : (atMost blocks 0 ,′ atMost blocks 1 ,′ atMost improved 0 ,′ atMost improved 1)
        ≡ (+ 3 / 16 ,′ + 5 / 8 ,′ + 1 / 4 ,′ + 3 / 4)
   laws = refl
+
+-- Shell identities at n = 5. For u = 11000 and |v| = 2, |u + v| is 0, 2 or
+-- 4 for 1, 6 and 3 vectors v. Truncating length-5 vectors of weight 3 to the
+-- first 3 coordinates gives weight 1, 2, 3 for 3, 6, 1 vectors.
+module ShellIdentities where
+  open import Data.List.Base as L using (upTo; _∷_; [])
+  open import Probability.Shells using (_⊕_; sum-law; truncate)
+
+  u : FW.Vector 5
+  u = FW.cons true (FW.cons true (λ _ → false))
+
+  convolution : L.map (λ w → countList (λ v → (weight v Data.Nat.Base.≡ᵇ 2) Data.Bool.Base.∧ (weight (u ⊕ v) Data.Nat.Base.≡ᵇ w)) (vectors 5)) (upTo 5)
+              ≡ 1 ∷ 0 ∷ 6 ∷ 0 ∷ 3 ∷ []
+  convolution = refl
+
+  truncation : L.map (λ j → countList (λ e → (weight e Data.Nat.Base.≡ᵇ 3) Data.Bool.Base.∧ (weight (truncate {3} {2} e) Data.Nat.Base.≡ᵇ j)) (vectors 5)) (upTo 4)
+             ≡ 0 ∷ 3 ∷ 6 ∷ 1 ∷ []
+  truncation = refl
