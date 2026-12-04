@@ -302,3 +302,19 @@ module GeneratingFunctions where
     nonneg-sum (suc (suc zero)) = toWitness {a? = 0ℚ QP.≤? sum-law (suc (suc zero))} _
     nonneg-sum (suc (suc (suc zero))) = toWitness {a? = 0ℚ QP.≤? sum-law (suc (suc (suc zero)))} _
     nonneg-sum (suc (suc (suc (suc zero)))) = toWitness {a? = 0ℚ QP.≤? sum-law (suc (suc (suc (suc zero))))} _
+
+-- Three independent blocks failing with probabilities 1/4, 1/2, 1/2.
+-- Pr[no failure] = 3/16 and Pr[at most one] = 5/8; raising the first
+-- success probability to 1 (moving 1/4 from failure to success) gives
+-- 1/4 and 3/4.
+module FailureCounts where
+  open import Data.List.Base using (_∷_; [])
+  open import Probability.FailureCount semiring using (exactly; atMost)
+
+  blocks improved : Data.List.Base.List (ℚ Data.Product.Base.× ℚ)
+  blocks = (+ 3 / 4 Data.Product.Base., + 1 / 4) ∷ (½ Data.Product.Base., ½) ∷ (½ Data.Product.Base., ½) ∷ []
+  improved = (1ℚ Data.Product.Base., 0ℚ) ∷ (½ Data.Product.Base., ½) ∷ (½ Data.Product.Base., ½) ∷ []
+
+  laws : (atMost blocks 0 ,′ atMost blocks 1 ,′ atMost improved 0 ,′ atMost improved 1)
+       ≡ (+ 3 / 16 ,′ + 5 / 8 ,′ + 1 / 4 ,′ + 3 / 4)
+  laws = refl

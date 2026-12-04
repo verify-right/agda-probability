@@ -107,6 +107,12 @@ The events may be arbitrarily dependent. For $k=1$ this is the first-moment boun
 $$E\big[(-1)^{X\oplus Y}\big]=E\big[(-1)^X\big]\,E\big[(-1)^Y\big].$$
 `sign-indicator` gives $(-1)^b=1-2[b]$, so for a distribution $E[(-1)^X]=1-2\Pr[X]$. The lemma is due to Matsui ([Linear cryptanalysis method for DES cipher, EUROCRYPT 1993, Lemma 3](https://doi.org/10.1007/3-540-48285-7_33)). [Probability/Examples.agda](src/Probability/Examples.agda) checks the bias $\tfrac14=\tfrac12\cdot\tfrac12$ for two coins with $\Pr=\tfrac14$.
 
+## Number of failures among independent trials
+
+[FailureCount.agda](src/Probability/FailureCount.agda) gives the law of the number of failures among independent trials. Trial $i$ has success weight $s_i$ and failure weight $f_i$, with $s_i+f_i=1$ for probabilities; the law is then Poisson binomial. `exactly os j` and `atMost os t` are the coefficients of $\prod_i(s_i+u f_i)$, computed one trial at a time. `atMost-cons` shows that $\Pr[\le t]$ satisfies the same recursion.
+
+`Bounds.atMost-improve`: moving weight $d\ge0$ from failure to success in any trial, $(s,f+d)\mapsto(s+d,f)$, does not decrease $\Pr[\text{at most } t \text{ failures}]$. Hence lower bounds on success probabilities, paired with the complementary failure probabilities, bound $\Pr[\le t]$ from below. The proof uses only an ordered commutative semiring: no subtraction and no coupling.
+
 ## Generating functions
 
 [Probability/Generating.agda](src/Probability/Generating.agda) defines the generating function $G_X(t)=E[t^X]$ of a statistic $X$ with values in ℕ. `pgf-⊗` proves $G_{X+Y}=G_XG_Y$ for independent $X,Y$ by reusing `E₂-⊗-product`. `Bounds.chernoff` is Markov's inequality applied to $t^X$: for $t\ge1$, $t^a\Pr[X\ge a]\le G_X(t)$. Both need only a commutative semiring, plus the order for the bound, so no exponential function or division is involved. The bound is Chernoff's (Ann. Math. Statist. 23(4), 1952, https://doi.org/10.1214/aoms/1177729330) at a fixed base $t$. Optimizing over $t$ is left to the user. The examples compute $G(2)=7/3$ for a uniform draw from $\{0,1,2\}$ and $49/9$ for the sum of two draws. They then bound $\Pr[X+Y\ge4]\le 49/144$; the true value is $1/9$.
