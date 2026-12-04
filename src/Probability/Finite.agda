@@ -51,6 +51,8 @@ import Relation.Binary.PropositionalEquality as P
 open P using (_≡_; refl; sym; trans; cong; cong₂)
 open import Probability.FixedWeight using (count; count-cong; count-map; count-++; count-total; count-none; total; total-cong; total-+)
 open import Probability.ListTotals using (total-++; total-map; total-gated; total-gated-constant; total-scale)
+open import Probability.Counting using (E)
+import Data.List.Base
 
 ------------------------------------------------------------------------
 -- List totals.
@@ -358,3 +360,16 @@ module _ {ℓ} {S : Setoid 0ℓ ℓ} (FS : Finite S) where
 -- Vectors under propositional equality.
 vectors≡ : ∀ {A : Set} → Finite (P.setoid A) → ∀ k → Finite (P.setoid (Vec A k))
 vectors≡ FA k = reequate (vectors FA k) P.isEquivalence PW.Pointwise-≡⇒≡ PW.≡⇒Pointwise-≡
+
+------------------------------------------------------------------------
+-- Weighted sums over outcomes indexed by Fin (`Probability.Counting.E`).
+
+-- Outcomes listed by xs, indexed by their positions.
+E-list : ∀ {A : Set} (W G : A → ℕ) (xs : List A) →
+  E (λ ω → W (Data.List.Base.lookup xs ω)) (λ ω → G (Data.List.Base.lookup xs ω)) ≡ total (λ x → W x * G x) xs
+E-list W G [] = refl
+E-list W G (x ∷ xs) = cong (W x * G x +_) (E-list W G xs)
+
+E-fin : ∀ {z} (w g : Fin z → ℕ) → total (λ i → w i * g i) (elements (fin z)) ≡ E w g
+E-fin {zero} w g = refl
+E-fin {suc z} w g = cong (w F.zero * g F.zero +_) (trans (total-map _ F.suc (fins z)) (E-fin (w ∘ F.suc) (g ∘ F.suc)))
