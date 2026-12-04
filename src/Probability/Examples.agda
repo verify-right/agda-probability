@@ -368,3 +368,76 @@ module FiniteSums where
 
   pairs : (size (tuples (fin 3) 2) ,′ Σ (tuples (fin 3) 2) (λ v → toℕ (head v))) ≡ (9 ,′ 9)
   pairs = refl
+
+-- Stochastic dominance on the chain C < S < E (correct, erased, error) with
+-- costs 0, 1, 2. Errors-and-erasures decoding of a distance-d outer code
+-- fails iff the total cost 2e + s reaches d; this is monotone in each
+-- position, so replacing each position's law by a dominating one can only
+-- raise the failure mass. Two positions, d = 2, laws (C, S, E) = (5, 3, 2)
+-- and (4, 3, 3) out of 10: dominance from three threshold checks, failure
+-- masses 45 and 60 out of 100.
+module ErasureDominance where
+  open import Data.Nat.Base using (_+_; _≤_; _≤ᵇ_; z≤n)
+  open import Data.Bool.Base using (T; if_then_else_)
+  open import Data.Unit.Base using (tt)
+  open import Data.Empty using (⊥-elim)
+  open import Data.Vec.Base using (Vec; []; _∷_)
+  open import Data.Fin.Base as Fin using ()
+  import Data.Fin.Properties as FP
+  open import Data.Product.Base using (_,_)
+  open import Relation.Binary.PropositionalEquality using (sym; subst)
+  open import Probability.Finite using (fin; elements)
+  open import Probability.Dominance (Fin._≤_ {3}) using (Dominated; mass; module Coordinates; module Chain)
+  open Chain FP._≤?_ FP.≤-trans FP.≤-total using (thresholds; above)
+
+  states = elements (fin 3)
+
+  -- Total cost o + Σ toℕ, accumulated from the left.
+  cost : ∀ {k} → ℕ → Vec (Fin 3) k → ℕ
+  cost o [] = o
+  cost o (x ∷ v) = cost (o + toℕ x) v
+
+  fails : ∀ {k} → ℕ → ℕ → Vec (Fin 3) k → ℕ
+  fails d o v = if d ≤ᵇ cost o v then 1 else 0
+
+  open Coordinates states using (E⃗; MonotoneV)
+
+  cost-mono : ∀ {k} {o o′} (v : Vec (Fin 3) k) → o ≤ o′ → cost o v ≤ cost o′ v
+  cost-mono [] le = le
+  cost-mono (x ∷ v) le = cost-mono v (NP.+-monoˡ-≤ (toℕ x) le)
+
+  threshold : ∀ d {a b} → a ≤ b → (if d ≤ᵇ a then 1 else 0) ≤ (if d ≤ᵇ b then 1 else 0)
+  threshold d {a} {b} le with d ≤ᵇ a in e | d ≤ᵇ b in e′
+  ... | false | _ = z≤n
+  ... | true | true = NP.≤-refl
+  ... | true | false = ⊥-elim (subst T e′ (NP.≤⇒≤ᵇ (NP.≤-trans (NP.≤ᵇ⇒≤ d a (subst T (sym e) tt)) le)))
+
+  monotone : ∀ {k} d o → MonotoneV {k} (fails d o)
+  monotone {ℕ.zero} d o = tt
+  monotone {ℕ.suc k} d o = (λ v x≤y → threshold d (cost-mono v (NP.+-monoʳ-≤ o x≤y))) , (λ x → monotone d (o + toℕ x))
+
+  p p′ : Fin 3 → ℕ
+  p zero = 5
+  p (suc zero) = 3
+  p (suc (suc zero)) = 2
+  p′ zero = 4
+  p′ (suc zero) = 3
+  p′ (suc (suc zero)) = 3
+
+  -- The three threshold checks 10 ≤ 10, 5 ≤ 6, 2 ≤ 3.
+  checks : ∀ σ → T (mass states p (above σ) ≤ᵇ mass states p′ (above σ))
+  checks zero = tt
+  checks (suc zero) = tt
+  checks (suc (suc zero)) = tt
+
+  p′-dominates : Dominated states p p′
+  p′-dominates = thresholds states {p} {p′} (λ σ → NP.≤ᵇ⇒≤ _ _ (checks σ))
+
+  fail₂ : Vec (Fin 3) 2 → ℕ
+  fail₂ = fails 2 0
+
+  masses : (E⃗ (λ _ → p) fail₂ ,′ E⃗ (λ _ → p′) fail₂) ≡ (45 ,′ 60)
+  masses = refl
+
+  failure-dominated : E⃗ (λ _ → p) fail₂ ≤ E⃗ (λ _ → p′) fail₂
+  failure-dominated = Coordinates.hybrid states (λ _ → p) (λ _ → p′) (λ _ → p′-dominates) fail₂ (monotone 2 0)
