@@ -5,6 +5,9 @@
 -- k-element sets S of Pr[⋀_{j ∈ S} Aⱼ] (`factorial-moment`). With Markov's
 -- inequality this gives C(t + 1, k)·Pr[N > t] ≤ E[C(N, k)]
 -- (`factorial-markov`) for every k. None of this assumes independence.
+-- Enlarging the events Aⱼ and B does not decrease S_k(A; B)
+-- (`conjunction-sum-mono`), so the k-set sums may be bounded through
+-- larger events, such as decoder failures through competitor events.
 open import Algebra.Bundles using (CommutativeSemiring)
 module Probability.FactorialMoments {c ℓ} (R : CommutativeSemiring c ℓ) where
 
@@ -141,3 +144,17 @@ module Bounds {ℓ′} (O : Ordered ℓ′) where
     large : ∀ ω → (t <ᵇ N ω) ≡ true → ofℕ (choose (suc t) k) ≤ ofℕ (choose (N ω) k)
     large ω e = ofℕ-mono (choose-mono k (NP.<ᵇ⇒< t (N ω) (E.subst Data.Bool.T (E.sym e) _)))
       where import Data.Bool
+
+  private
+    ∧-mono : ∀ {a b c d} → (a ≡ true → c ≡ true) → (b ≡ true → d ≡ true) → a ∧ b ≡ true → c ∧ d ≡ true
+    ∧-mono {true} {true} f g _ rewrite f E.refl | g E.refl = E.refl
+
+  -- S_k(A; B) ≤ S_k(A′; B′) when Aⱼ ⊆ A′ⱼ for every j and B ⊆ B′.
+  conjunction-sum-mono : ∀ {n J} {w : Weights n} → Nonneg w → ∀ k {A A′ : Fin J → Fin n → Bool} {B B′ : Fin n → Bool} →
+    (∀ j ω → A j ω ≡ true → A′ j ω ≡ true) → (∀ ω → B ω ≡ true → B′ ω ≡ true) →
+    conjunction-sum w k A B ≤ conjunction-sum w k A′ B′
+  conjunction-sum-mono nn zero hA hB = Pr-mono nn hB
+  conjunction-sum-mono {J = zero} nn (suc k) hA hB = ≤-refl
+  conjunction-sum-mono {J = suc J} nn (suc k) hA hB = +-mono
+    (conjunction-sum-mono nn (suc k) (λ j → hA (suc j)) hB)
+    (conjunction-sum-mono nn k (λ j → hA (suc j)) (λ ω → ∧-mono (hB ω) (hA zero ω)))
