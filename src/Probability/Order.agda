@@ -81,6 +81,16 @@ module Properties {ℓ′} (O : Ordered ℓ′) where
   union-bound-many {ℕ.suc K} A nn = ≤-trans (union-bound (A zero) (λ i → any (λ k → A (suc k) i)) nn)
     (+-mono ≤-refl (union-bound-many (λ k → A (suc k)) nn))
 
+  -- An average is at most any pointwise upper bound: if w is a probability
+  -- law and f ≤ M everywhere, then E_w[f] ≤ M. With w the law of the shell
+  -- (weight) of a noise vector and f(ŵ) the failure probability given the
+  -- shell ŵ, this bounds the failure probability by max over the support
+  -- of the shell law; it needs no monotonicity in ŵ.
+  E-upper : ∀ {n} {w : Weights n} {f} (M : Carrier) → Nonneg w → total w ≈ 1# → (∀ i → f i ≤ M) → E w f ≤ M
+  E-upper {w = w} M nn normalized f≤M = ≤-trans (E-mono nn f≤M)
+    (≤-reflexive (trans (E-cong {w = w} (λ _ → refl) (λ _ → sym (*-identityʳ M)))
+      (trans (E-scale w M (λ _ → 1#)) (trans (*-congˡ normalized) (*-identityʳ M)))))
+
   -- Markov: if f ≥ 0 and f ≥ c on the event, then c·Pr[event] ≤ E[f].
   markov : ∀ {n} {w : Weights n} (f : Fin n → Carrier) (event : Fin n → Bool) (a : Carrier) → Nonneg w →
     (∀ i → 0# ≤ f i) → (∀ i → event i ≡ true → a ≤ f i) → a * Pr w event ≤ E w f
