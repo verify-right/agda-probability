@@ -152,3 +152,52 @@ second-character {n = n} f xs =
     (trans (ΣZ.*-distribˡ-sum (+ 4) (λ i → ΣZ.sum {n} (λ j → + count (λ x → f x i ∧ f x j) xs)))
       (ΣZ.sum-cong-≗ {n} (λ i → trans (ΣZ.*-distribˡ-sum (+ 4) (λ j → + count (λ x → f x i ∧ f x j) xs))
         (ΣZ.sum-cong-≗ {n} (λ j → pair-character (λ x → f x i) (λ x → f x j) xs)))))
+
+------------------------------------------------------------------------
+-- Filtered and product sample lists.
+
+open import Data.List.Base using (filterᵇ)
+
+-- Σ_{x ∈ xs} g(x) in ℤ.
+totalℤ : ∀ {A : Set} → (A → ℤ) → List A → ℤ
+totalℤ g [] = + 0
+totalℤ g (x ∷ xs) = g x + totalℤ g xs
+
+count-filterᵇ : ∀ {A : Set} (q p : A → Bool) xs → count p (filterᵇ q xs) ≡ count (λ x → q x ∧ p x) xs
+count-filterᵇ q p [] = refl
+count-filterᵇ q p (x ∷ xs) with q x
+... | true = cong (λ c → (if p x then 1 else 0) ℕ.+ c) (count-filterᵇ q p xs)
+... | false = count-filterᵇ q p xs
+
+length-filterᵇ : ∀ {A : Set} (q : A → Bool) xs → length (filterᵇ q xs) ≡ count q xs
+length-filterᵇ q [] = refl
+length-filterᵇ q (x ∷ xs) with q x
+... | true = cong suc (length-filterᵇ q xs)
+... | false = length-filterᵇ q xs
+
+-- Σ over a filtered list is the gated sum.
+totalℤ-filterᵇ : ∀ {A : Set} (q : A → Bool) (g : A → ℤ) xs → totalℤ g (filterᵇ q xs) ≡ totalℤ (λ x → if q x then g x else + 0) xs
+totalℤ-filterᵇ q g [] = refl
+totalℤ-filterᵇ q g (x ∷ xs) with q x
+... | true = cong (λ u → g x + u) (totalℤ-filterᵇ q g xs)
+... | false = trans (totalℤ-filterᵇ q g xs) (sym (ZP.+-identityˡ _))
+
+-- χ on a product is the sum over the first factor of the inner characters.
+χ-cartesian : ∀ {A B : Set} (P : A → B → Bool) xs ys →
+  χ (λ st → P (proj₁ st) (proj₂ st)) (cartesianProduct xs ys) ≡ totalℤ (λ x → χ (P x) ys) xs
+χ-cartesian P [] ys = refl
+χ-cartesian P (x ∷ xs) ys = trans (χ-++ _ (map (x ,_) ys) (cartesianProduct xs ys))
+  (cong₂ _+_ (χ-map _ (x ,_) ys) (χ-cartesian P xs ys))
+
+-- Σ_x [q x]·(c − 2·g x) = #{q}·c − 2·Σ_x [q x]·g x.
+totalℤ-affine : ∀ {A : Set} (q : A → Bool) (c : ℤ) (g : A → ℕ) xs →
+  totalℤ (λ x → if q x then c - + 2 * + g x else + 0) xs ≡ + count q xs * c - + 2 * + total (λ x → if q x then g x else 0) xs
+totalℤ-affine q c g [] = sym (trans (cong (λ u → u - + 2 * + 0) (ZP.*-zeroˡ c)) refl)
+totalℤ-affine q c g (x ∷ xs) with q x
+... | true = trans (cong (λ u → (c - + 2 * + g x) + u) (totalℤ-affine q c g xs))
+  (trans (step c (+ g x) (+ count q xs) (+ total (λ y → if q y then g y else 0) xs))
+    (sym (cong₂ (λ u v → u * c - + 2 * v) (ZP.pos-+ 1 (count q xs)) (ZP.pos-+ (g x) _))))
+  where
+  step : ∀ c g k t → (c - + 2 * g) + (k * c - + 2 * t) ≡ (+ 1 + k) * c - + 2 * (g + t)
+  step = solve-∀
+... | false = trans (ZP.+-identityˡ _) (totalℤ-affine q c g xs)
