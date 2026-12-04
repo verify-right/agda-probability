@@ -20,7 +20,7 @@ A finite measure on $\{0,\dots,n-1\}$ is a weight vector $w:\mathrm{Fin}\,n\to R
 | `E-permute` | invariance under a permutation of outcomes | stdlib `sum-permute` |
 | `E₂-⊗`, `first-⊗` | product weights and marginals | |
 
-[Probability/Order.agda](src/Probability/Order.agda) assumes only an order compatible with $+$ and with multiplication by nonnegative elements (`Ordered`), so its results hold for both counts and probabilities: `E-mono`, `Pr-mono`, `union-bound` ($\Pr[A\lor B]\le\Pr[A]+\Pr[B]$), `union-bound-many` ($\Pr[\exists k.A_k]\le\sum_k\Pr[A_k]$), and Markov's inequality `markov` in the form $a\cdot\Pr[A]\le E[f]$ when $f\ge0$ and $f\ge a$ on $A$. None of them assumes independence.
+[Probability/Order.agda](src/Probability/Order.agda) assumes only an order compatible with $+$ and with multiplication by nonnegative elements (`Ordered`), so its results hold for both counts and probabilities: `E-mono`, `Pr-mono`, `union-bound` ($\Pr[A\lor B]\le\Pr[A]+\Pr[B]$), `union-bound-many` ($\Pr[\exists k.A_k]\le\sum_k\Pr[A_k]$), Markov's inequality `markov` in the form $a\cdot\Pr[A]\le E[f]$ when $f\ge0$ and $f\ge a$ on $A$, and `E-upper`: $E_w[f]\le M$ when $w$ is a probability law and $f\le M$. None of them assumes independence. With $w$ the law of the weight of a noise vector and $f$ the failure probability given that weight, `E-upper` bounds the failure probability by the maximum over all weights in the support. Bounding it by the value at the largest weight instead needs monotonicity, which can fail; agda-hqc `HQC.CompressionCounterexamples.Proposition6` gives an instance.
 
 [Probability/Rational.agda](src/Probability/Rational.agda) instantiates this for $\mathbb Q$:
 - `Distribution`, with point masses and `bind` for stochastic kernels;
