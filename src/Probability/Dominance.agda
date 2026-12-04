@@ -10,7 +10,8 @@
 -- For independent coordinates with laws pᵢ, p′ᵢ (`E⃗`, iterated
 -- expectation), if each p′ᵢ dominates pᵢ, then (`hybrid`)
 --   E⃗ p f ≤ E⃗ p′ f  for every f monotone in each coordinate,
--- by replacing one coordinate at a time (Fubini, `E⃗-mix`).
+-- by replacing one coordinate at a time (Fubini, `E⃗-mix`). Monotonicity
+-- under replacing any single coordinate suffices (`coordinatewise`).
 -- On a total preorder, upward-closed events over xs are threshold events
 -- {x : σ ⊑ x} or empty, so dominance follows from the threshold
 -- inequalities alone (`Chain.thresholds`).
@@ -28,7 +29,7 @@ import Data.Nat.Properties as NP
 open import Data.Bool.Base using (Bool; true; false; T; if_then_else_)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
-open import Data.Vec.Base using (Vec; []; _∷_)
+open import Data.Vec.Base using (Vec; []; _∷_; _[_]≔_)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Unit.Base using (⊤; tt)
 open import Data.Empty using (⊥; ⊥-elim)
@@ -136,6 +137,14 @@ module Coordinates (xs : List A) where
   MonotoneV : ∀ {k} → (Vec A k → ℕ) → Set
   MonotoneV {zero} f = ⊤
   MonotoneV {suc k} f = (∀ v → Monotone (λ x → f (x ∷ v))) × (∀ x → MonotoneV (λ v → f (x ∷ v)))
+
+  -- Monotone under replacing any one coordinate.
+  Coordinatewise : ∀ {k} → (Vec A k → ℕ) → Set
+  Coordinatewise f = ∀ i v {x y} → x ⊑ y → f (v [ i ]≔ x) ≤ f (v [ i ]≔ y)
+
+  coordinatewise : ∀ {k} (f : Vec A k → ℕ) → Coordinatewise f → MonotoneV f
+  coordinatewise {zero} f c = tt
+  coordinatewise {suc k} f c = (λ v {x} x⊑y → c zero (x ∷ v) x⊑y) , (λ x → coordinatewise (λ v → f (x ∷ v)) (λ i v → c (suc i) (x ∷ v)))
 
   E⃗-mono : ∀ {k} (p : Fin k → A → ℕ) {f g : Vec A k → ℕ} → (∀ v → f v ≤ g v) → E⃗ p f ≤ E⃗ p g
   E⃗-mono {zero} p le = le []
