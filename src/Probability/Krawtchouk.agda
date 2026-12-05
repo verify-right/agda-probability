@@ -10,6 +10,8 @@
 --   K₁ = m − A                                              (`first`).
 -- Reference: MacWilliams–Sloane, *The Theory of Error-Correcting Codes*,
 -- 1977, Ch. 5, §7 (Krawtchouk polynomials, Theorem 17 recurrences).
+-- For every word x, Σ_{|v| = B} (−1)^{|x ∧ v|} = K(|x|, n − |x|, B)
+-- (`character`): a uniform weight-B word R has E[(−1)^⟨x,R⟩] = K_B(|x|)/C(n, B).
 module Probability.Krawtchouk where
 
 open import Data.Bool.Base using (Bool; true; false; not; if_then_else_; _∧_)
@@ -281,6 +283,52 @@ K-bias A m B le = cancel (K A m B) (+ bias-num n A B) (+ (2 ℕ.* O))
   n = A ℕ.+ m
   O = odd-terms n A B
   C = choose n B
+  cancel : ∀ a b c → a + c ≡ b + c → a ≡ b
+  cancel a b c e = trans (sym (id a c)) (trans (cong (λ t → t - c) e) (id b c))
+    where
+    id : ∀ x c → x + c - c ≡ x
+    id = solve-∀
+
+------------------------------------------------------------------------
+-- The character law for every test vector.
+
+open import Probability.FixedWeight using (zeros)
+import Data.Fin.Base as Fin
+
+private
+  weight+zeros : ∀ {n} (x : Vector n) → weight x ℕ.+ zeros x ≡ n
+  weight+zeros {zero} x = refl
+  weight+zeros {suc n} x with x Fin.zero
+  ... | true = cong suc (weight+zeros (λ i → x (Fin.suc i)))
+  ... | false = trans (NP.+-suc _ _) (cong suc (weight+zeros (λ i → x (Fin.suc i))))
+
+-- Σ_{|v|=B} (−1)^{|x ∧ v|} + 2·#{odd overlaps} = C(n, B), for any x.
+signed-any : ∀ {n} (x : Vector n) B →
+  signed x B + + (2 ℕ.* odd-terms (weight x ℕ.+ zeros x) (weight x) B) ≡ + choose n B
+signed-any {n} x B =
+  trans (cong (λ t → signed x B + + (2 ℕ.* t)) (sym odd-eq))
+    (trans (Σ-count _ p r pt (vectors n)) (cong +_ (fixed-weight-count n B)))
+  where
+  p r : Vector n → Bool
+  p v = (weight v ≡ᵇ B) ∧ odd (common x v)
+  r v = weight v ≡ᵇ B
+  pt : ∀ v → (if weight v ≡ᵇ B then sgn (odd (common x v)) else 0ℤ) + + (2 ℕ.* [ p v ]ℕ) ≡ + [ r v ]ℕ
+  pt v with weight v ≡ᵇ B
+  ... | false = refl
+  ... | true with odd (common x v)
+  ...   | true = refl
+  ...   | false = refl
+  odd-eq : count p (vectors n) ≡ odd-terms (weight x ℕ.+ zeros x) (weight x) B
+  odd-eq = trans (odd-overlap x B)
+    (cong (λ z → upto (λ j → if odd j then choose (weight x) j ℕ.* choose z (B ∸ j) else 0) B) (sym (NP.m+n∸m≡n (weight x) (zeros x))))
+
+-- E_{|R| = B}[(−1)^{⟨x, R⟩}]·C(n, B) = K(|x|, n − |x|, B): the signed
+-- overlap count depends on x only through its weight.
+character : ∀ {n} (x : Vector n) B → signed x B ≡ K (weight x) (zeros x) B
+character {n} x B = cancel (signed x B) (K (weight x) (zeros x) B) (+ (2 ℕ.* odd-terms (weight x ℕ.+ zeros x) (weight x) B))
+  (trans (signed-any x B) (trans (cong (λ m → + choose m B) (sym (weight+zeros x)))
+    (sym (signed-count (weight x) (zeros x) B (NP.m≤m+n (weight x) (zeros x))))))
+  where
   cancel : ∀ a b c → a + c ≡ b + c → a ≡ b
   cancel a b c e = trans (sym (id a c)) (trans (cong (λ t → t - c) e) (id b c))
     where
