@@ -5,7 +5,7 @@
 module Probability.RejectionSamplingExample where
 
 open import Data.Bool.Base using (Bool; true; false; _∧_)
-open import Data.Nat.Base using (ℕ)
+open import Data.Nat.Base using (ℕ; _*_)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.List.Base using (List; []; _∷_)
 open import Data.Product.Base using (_×_; _,_)
@@ -61,3 +61,14 @@ full = refl , refl , refl
 -- Geometric exhaustion for one value: 1³ = 1 sequence (draw 4 three times).
 retries : C.exhausted 3 0 1 [] ≡ 1
 retries = refl
+
+-- Two supports of weight 1 from three draws: each of the four pairs comes
+-- from 28 sequences and 13 sequences run out (enumeration agrees).
+pairs : C.outcomes 3 0 1 (1 ∷ []) ≡ 28 × C.exhausted 3 0 1 (1 ∷ []) ≡ 13
+pairs = refl , refl
+
+open import Probability.RejectionLaw using (module Law)
+open Law acc res {k = 2} fibred using (value; average)
+
+successes : ΣV 3 (λ ws → value (λ _ _ → 1) (run 3 empty 1 (1 ∷ []) ws)) ≡ 28 * 4
+successes = average 3 1 1 (λ _ _ → 1) ((λ _ _ → refl) , (λ _ _ → refl))
