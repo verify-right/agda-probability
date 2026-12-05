@@ -249,3 +249,46 @@ slice-elementary {suc m} w x =
 fw-product : ∀ {m} w (x : Fin m → ℕ) → m ^ w * slice w x ≤ choose m w * sum x ^ w
 fw-product {m} w x = subst (λ z → m ^ w * z ≤ choose m w * sum x ^ w) (sym (slice-elementary w x)) (esymm-le x w)
   where open import Relation.Binary.PropositionalEquality using (subst)
+
+------------------------------------------------------------------------
+-- Chernoff certificate for sampling without replacement (`fw-exp-tail`).
+--
+-- For costs c : Fin m → ℕ, threshold h and base q ≥ 1,
+--   m^w·q^h·#{|v| = w : Σ_{i∈v} cᵢ ≥ h} ≤ C(m, w)·(Σᵢ q^(cᵢ))^w,
+-- i.e. Pr[Σ_{i∈X} cᵢ ≥ h]·q^h ≤ (mean q^c)^w for X uniform of weight w.
+-- Markov's inequality for q^(Σ c) plus `fw-product`; exact, no exp/log.
+-- (Rational q = a/b follows by applying it to b-scaled costs; not done.)
+
+cost : ∀ {m} → (Fin m → ℕ) → Vector m → ℕ
+cost {zero} c v = 0
+cost {suc m} c v = (if v zero then c zero else 0) + cost (λ j → c (suc j)) (tail v)
+
+prod-pow : ∀ {m} q (c : Fin m → ℕ) v → prod (λ i → q ^ c i) v ≡ q ^ cost c v
+prod-pow {zero} q c v = refl
+prod-pow {suc m} q c v with v zero
+... | true = trans (cong (q ^ c zero *_) (prod-pow q (λ j → c (suc j)) (tail v))) (sym (NP.^-distribˡ-+-* q (c zero) _))
+... | false = trans (NP.+-identityʳ _) (prod-pow q (λ j → c (suc j)) (tail v))
+
+fw-exp-tail : ∀ {m} w h q (c : Fin m → ℕ) → 1 ≤ q →
+  m ^ w * (q ^ h * FW.count (λ v → (weight v Data.Nat.Base.≡ᵇ w) Data.Bool.Base.∧ (h Data.Nat.Base.≤ᵇ cost c v)) (vectors m))
+    ≤ choose m w * sum (λ i → q ^ c i) ^ w
+fw-exp-tail {m} w h q c q≥1 = NP.≤-trans (NP.*-monoʳ-≤ (m ^ w) markov) (fw-product w (λ i → q ^ c i))
+  where
+  import Data.Nat.Base
+  import Data.Bool.Base
+  open Data.Nat.Base using (_≡ᵇ_; _≤ᵇ_)
+  open Data.Bool.Base using (_∧_)
+  pointwise : ∀ v → q ^ h * (if (weight v ≡ᵇ w) ∧ (h ≤ᵇ cost c v) then 1 else 0)
+                    ≤ (if weight v ≡ᵇ w then prod (λ i → q ^ c i) v else 0)
+  pointwise v with weight v ≡ᵇ w | h ≤ᵇ cost c v in le
+  ... | false | _ = NP.≤-reflexive (NP.*-zeroʳ (q ^ h))
+  ... | true | false = NP.≤-trans (NP.≤-reflexive (NP.*-zeroʳ (q ^ h))) z≤n
+  ... | true | true = NP.≤-trans (NP.≤-reflexive (NP.*-identityʳ (q ^ h)))
+      (NP.≤-trans (NP.^-monoʳ-≤ q {{Data.Nat.Base.>-nonZero q≥1}} (NP.≤ᵇ⇒≤ h (cost c v) (subst T (sym le) _))) (NP.≤-reflexive (sym (prod-pow q c v))))
+    where
+    open import Relation.Binary.PropositionalEquality using (subst)
+    open Data.Bool.Base using (T)
+  markov : q ^ h * FW.count (λ v → (weight v ≡ᵇ w) ∧ (h ≤ᵇ cost c v)) (vectors m) ≤ slice w (λ i → q ^ c i)
+  markov = NP.≤-trans (NP.≤-reflexive (trans (cong (q ^ h *_) (FW.count-total _ (vectors m))) (sym (total-scale (q ^ h) _ (vectors m)))))
+    (Probability.Finite.total-mono pointwise (vectors m))
+    where import Probability.Finite
