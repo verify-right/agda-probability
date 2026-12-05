@@ -292,3 +292,78 @@ fw-exp-tail {m} w h q c q≥1 = NP.≤-trans (NP.*-monoʳ-≤ (m ^ w) markov) (f
   markov = NP.≤-trans (NP.≤-reflexive (trans (cong (q ^ h *_) (FW.count-total _ (vectors m))) (sym (total-scale (q ^ h) _ (vectors m)))))
     (Probability.Finite.total-mono pointwise (vectors m))
     where import Probability.Finite
+
+------------------------------------------------------------------------
+-- Rational base q = a/b ≥ 1 (`fw-rational-tail`).
+--
+-- With costs cᵢ ≤ M and natural weights zᵢ = a^(cᵢ)·b^(M − cᵢ),
+--   m^w·a^h·b^(wM − h)·#{|v| = w : Σ_{i∈v} cᵢ ≥ h} ≤ C(m, w)·(Σᵢ zᵢ)^w.
+-- Dividing by b^(wM)·m^w·C(m, w) gives Pr[Σ_{i∈X} cᵢ ≥ h]·q^h ≤ (mean q^c)^w.
+-- The proof is `fw-product` applied to z; no rational arithmetic.
+
+private
+  prod-* : ∀ {m} (f g : Fin m → ℕ) v → prod (λ i → f i * g i) v ≡ prod f v * prod g v
+  prod-* {zero} f g v = refl
+  prod-* {suc m} f g v with v zero
+  ... | true = trans (cong (f zero * g zero *_) (prod-* (λ j → f (suc j)) (λ j → g (suc j)) (tail v))) (sh (f zero) (g zero) _ _)
+    where
+    sh : ∀ a b p q → a * b * (p * q) ≡ a * p * (b * q)
+    sh = solve-∀
+  ... | false = trans (NP.*-identityˡ _) (trans (prod-* (λ j → f (suc j)) (λ j → g (suc j)) (tail v))
+      (sym (cong₂ _*_ (NP.*-identityˡ (prod (λ j → f (suc j)) (tail v))) (NP.*-identityˡ (prod (λ j → g (suc j)) (tail v))))))
+
+  -- Σ_{i∈v} (M − cᵢ) + Σ_{i∈v} cᵢ = |v|·M when every cᵢ ≤ M.
+  cost-complement : ∀ {m} M (c : Fin m → ℕ) → (∀ i → c i ≤ M) → ∀ v →
+    cost (λ i → M Data.Nat.Base.∸ c i) v + cost c v ≡ weight v * M
+  cost-complement {zero} M c le v = refl
+  cost-complement {suc m} M c le v with v zero
+  ... | true = trans (sh (M Data.Nat.Base.∸ c zero) (c zero) _ _)
+      (trans (cong₂ _+_ (NP.m∸n+n≡m (le zero)) (cost-complement M (λ j → c (suc j)) (λ j → le (suc j)) (tail v))) refl)
+    where
+    import Data.Nat.Base
+    sh : ∀ x y p q → x + p + (y + q) ≡ x + y + (p + q)
+    sh = solve-∀
+  ... | false = cost-complement M (λ j → c (suc j)) (λ j → le (suc j)) (tail v)
+
+fw-rational-tail : ∀ {m} w h M a b (c : Fin m → ℕ) → (∀ i → c i ≤ M) → b ≤ a →
+  m ^ w * (a ^ h * b ^ (w * M Data.Nat.Base.∸ h) * FW.count (λ v → (weight v Data.Nat.Base.≡ᵇ w) Data.Bool.Base.∧ (h Data.Nat.Base.≤ᵇ cost c v)) (vectors m))
+    ≤ choose m w * sum (λ i → a ^ c i * b ^ (M Data.Nat.Base.∸ c i)) ^ w
+fw-rational-tail {m} w h M a b c le b≤a = NP.≤-trans (NP.*-monoʳ-≤ (m ^ w) markov) (fw-product w z)
+  where
+  import Data.Nat.Base
+  import Data.Bool.Base
+  open Data.Nat.Base using (_≡ᵇ_; _≤ᵇ_; _∸_)
+  open Data.Bool.Base using (_∧_)
+  open import Relation.Binary.PropositionalEquality using (subst)
+  z = λ i → a ^ c i * b ^ (M ∸ c i)
+  K = a ^ h * b ^ (w * M ∸ h)
+  -- a^h·b^(K−h) ≤ a^C·b^D when C = h + d and C + D = wM.
+  large : ∀ v → weight v ≡ w → h ≤ cost c v → K ≤ prod z v
+  large v wv h≤C with NP.m≤n⇒∃[o]m+o≡n h≤C
+  ... | d , hd = begin
+    a ^ h * b ^ (w * M ∸ h)          ≡⟨ cong (λ e → a ^ h * b ^ e) split ⟩
+    a ^ h * b ^ (d + D)              ≡⟨ cong (a ^ h *_) (NP.^-distribˡ-+-* b d D) ⟩
+    a ^ h * (b ^ d * b ^ D)          ≤⟨ NP.*-monoʳ-≤ (a ^ h) (NP.*-monoˡ-≤ (b ^ D) (NP.^-monoˡ-≤ d b≤a)) ⟩
+    a ^ h * (a ^ d * b ^ D)          ≡⟨ sym (NP.*-assoc (a ^ h) (a ^ d) (b ^ D)) ⟩
+    a ^ h * a ^ d * b ^ D            ≡⟨ cong (_* b ^ D) (trans (sym (NP.^-distribˡ-+-* a h d)) (cong (a ^_) hd)) ⟩
+    a ^ cost c v * b ^ D             ≡⟨ cong₂ _*_ (sym (prod-pow a c v)) (sym (prod-pow b (λ i → M ∸ c i) v)) ⟩
+    prod (λ i → a ^ c i) v * prod (λ i → b ^ (M ∸ c i)) v ≡⟨ sym (prod-* (λ i → a ^ c i) (λ i → b ^ (M ∸ c i)) v) ⟩
+    prod z v ∎
+    where
+    open NP.≤-Reasoning
+    D = cost (λ i → M ∸ c i) v
+    total-eq : h + d + D ≡ w * M
+    total-eq = trans (cong (_+ D) hd) (trans (NP.+-comm (cost c v) D) (trans (cost-complement M c le v) (cong (_* M) wv)))
+    split : w * M ∸ h ≡ d + D
+    split = trans (cong (_∸ h) (sym total-eq)) (trans (cong (_∸ h) (NP.+-assoc h d D)) (NP.m+n∸m≡n h (d + D)))
+  pointwise : ∀ v → K * (if (weight v ≡ᵇ w) ∧ (h ≤ᵇ cost c v) then 1 else 0)
+                    ≤ (if weight v ≡ᵇ w then prod z v else 0)
+  pointwise v with weight v ≡ᵇ w in ew | h ≤ᵇ cost c v in le′
+  ... | false | _ = NP.≤-reflexive (NP.*-zeroʳ K)
+  ... | true | false = NP.≤-trans (NP.≤-reflexive (NP.*-zeroʳ K)) z≤n
+  ... | true | true = NP.≤-trans (NP.≤-reflexive (NP.*-identityʳ K))
+      (large v (NP.≡ᵇ⇒≡ (weight v) w (subst Data.Bool.Base.T (sym ew) _)) (NP.≤ᵇ⇒≤ h (cost c v) (subst Data.Bool.Base.T (sym le′) _)))
+  markov : K * FW.count (λ v → (weight v ≡ᵇ w) ∧ (h ≤ᵇ cost c v)) (vectors m) ≤ slice w z
+  markov = NP.≤-trans (NP.≤-reflexive (trans (cong (K *_) (FW.count-total _ (vectors m))) (sym (total-scale K _ (vectors m)))))
+    (Probability.Finite.total-mono pointwise (vectors m))
+    where import Probability.Finite
