@@ -208,3 +208,27 @@ submultiplicative w n a b le = begin
   arrange = solve-∀
   arrange′ : ∀ p q r t → p * q * (r * t) ≡ p * r * (q * t)
   arrange′ = solve-∀
+
+------------------------------------------------------------------------
+-- Centred singleton factors do not vanish on the slice.
+--
+-- With p = w/n, `moment` at s = 2 gives E[XᵢXⱼ] = w(w − 1)/(n(n − 1)), so
+--   Cov(Xᵢ, Xⱼ) = −p(1 − p)/(n − 1) ≠ 0 for 0 < w < n.
+-- `covariance` is the cross-multiplied identity behind this:
+--   n·w(w − 1) + w(n − w) = (n − 1)·w²   (w ≤ n),
+-- i.e. n²(n − 1)·(E[XᵢXⱼ] − p²) = −n·w(n − w) after dividing by n(n−1).
+-- Mixed-moment expansions for independent variables (arXiv:1109.5193)
+-- drop terms with a centred singleton factor; on a slice those terms are
+-- O(1/n) and must be kept.
+covariance : ∀ n w → w ≤ n → n * (w * (w ∸ 1)) + w * (n ∸ w) ≡ (n ∸ 1) * (w * w)
+covariance n zero _ = trans (cong (_+ 0) (NP.*-zeroʳ n)) (sym (NP.*-zeroʳ (n ∸ 1)))
+covariance (suc n) (suc w) (s≤s le) =
+  Relation.Binary.PropositionalEquality.subst
+    (λ m → suc m * (suc w * w) + suc w * (m ∸ w) ≡ m * (suc w * suc w))
+    (NP.m+[n∸m]≡n le)
+    (trans (cong (λ t → suc (w + (n ∸ w)) * (suc w * w) + suc w * t) (NP.m+n∸m≡n w (n ∸ w)))
+      (core w (n ∸ w)))
+  where
+  import Relation.Binary.PropositionalEquality
+  core : ∀ a d → suc (a + d) * (suc a * a) + suc a * d ≡ (a + d) * (suc a * suc a)
+  core = solve-∀
