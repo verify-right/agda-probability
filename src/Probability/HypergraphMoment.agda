@@ -17,12 +17,15 @@
 -- n·C(n−2, a−2)/C(n, a) = a(a−1)/(n−1); independence of A and B makes the
 -- mean of the product the product of the means. The theorem is stated
 -- for an abstract pair structure, so it covers every finite abelian group
+-- (`Small.mixed-energy-any` adds supports of size 0 and 1)
 -- of order n (and any family of n − 1 perfect pair lists).
 module Probability.HypergraphMoment where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; z≤n; s≤s; _≡ᵇ_)
 import Data.Nat.Properties as NP
 open import Data.Bool.Base using (if_then_else_)
+open import Data.Sum.Base using (inj₁; inj₂)
+import Data.Nat.Base
 open import Data.List.Base using (List; []; _∷_; length)
 open import Data.List.Relation.Unary.All using (All; []; _∷_)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
@@ -144,3 +147,71 @@ module _ {S : Set} {n : ℕ} (hs : List S) (pair : S → List (Vector n))
       off = trans (total-cong (λ A → total-swap (λ B h → contained a 2 (pair h) A * contained b 2 (pair h) B) V hs) V)
         (trans (total-swap (λ A h → total (λ B → contained a 2 (pair h) A * contained b 2 (pair h) B) V) V hs)
           (trans (total-cong cross hs) (trans (total-const (n * Ca * (n * Cb)) hs) (cong (_* (n * Ca * (n * Cb))) shifts))))
+
+-- No s-set fits inside a vector of weight w < s.
+small-moment : ∀ {n} w s (H : List (Vector n)) → w Data.Nat.Base.< s → total (contained w s H) (vectors n) ≡ 0
+small-moment {n} w s H lt = trans (total-cong (λ v → count-total (λ e → Event e w s v) H) (vectors n))
+  (trans (total-swap (λ v e → if Event e w s v then 1 else 0) (vectors n) H) (each H))
+  where
+  import Data.Nat.Base
+  each : ∀ H → total (λ e → total (λ v → if Event e w s v then 1 else 0) (vectors n)) H ≡ 0
+  each [] = refl
+  each (e ∷ H) = cong₂ _+_ (trans (sym (count-total (Event e w s) (vectors n))) (Probability.FixedWeight.impossible e w s lt (vectors n))) (each H)
+    where import Probability.FixedWeight
+
+module Small {S : Set} {n : ℕ} (hs : List S) (pair : S → List (Vector n))
+  (pair-weight : ∀ h → All (λ e → weight e ≡ 2) (pair h))
+  (pair-length : ∀ h → length (pair h) ≡ n)
+  (shifts : length hs ≡ n ∸ 1) where
+
+  private
+    E = energy hs pair pair-weight pair-length shifts
+    G = gate hs pair pair-weight pair-length shifts
+    V = vectors n
+
+    slices : ∀ w → total (G w) V ≡ choose n w
+    slices w = trans (sym (count-total (λ v → weight v ≡ᵇ w) V)) (fixed-weight-count n w)
+
+    total-zero : ∀ {T : Set} (f : T → ℕ) → (∀ x → f x ≡ 0) → ∀ xs → total f xs ≡ 0
+    total-zero f z [] = refl
+    total-zero f z (x ∷ xs) = cong₂ _+_ (z x) (total-zero f z xs)
+
+    -- When one side has size < 2, every C(h) with h ≠ 0 vanishes on average.
+    diag-only : ∀ a b → (∀ h → total (contained a 2 (pair h)) V * total (contained b 2 (pair h)) V ≡ 0) →
+      total (λ A → total (λ B → E a b A B) V) V ≡ choose n a * choose n b * (a * b)
+    diag-only a b z = trans (total-cong (λ A → Probability.FixedWeight.total-+ (λ B → G a A * G b B * (a * b)) _ V) V)
+      (trans (Probability.FixedWeight.total-+ _ _ V) (trans (cong₂ _+_ diag off) (NP.+-identityʳ _)))
+      where
+      import Probability.FixedWeight
+      diag : total (λ A → total (λ B → G a A * G b B * (a * b)) V) V ≡ choose n a * choose n b * (a * b)
+      diag = trans (total-cong (λ A → total-scaleʳ (a * b) (λ B → G a A * G b B) V) V)
+        (trans (total-scaleʳ (a * b) (λ A → total (λ B → G a A * G b B) V) V)
+          (cong (_* (a * b)) (trans (total-product (G a) (G b) V V) (cong₂ _*_ (slices a) (slices b)))))
+      off : total (λ A → total (λ B → total (λ h → contained a 2 (pair h) A * contained b 2 (pair h) B) hs) V) V ≡ 0
+      off = trans (total-cong (λ A → total-swap (λ B h → contained a 2 (pair h) A * contained b 2 (pair h) B) V hs) V)
+        (trans (total-swap (λ A h → total (λ B → contained a 2 (pair h) A * contained b 2 (pair h) B) V) V hs)
+          (total-zero _ (λ h → trans (total-product (contained a 2 (pair h)) (contained b 2 (pair h)) V V) (z h)) hs))
+
+    falling-2 : ∀ a → a Data.Nat.Base.< 2 → a * (a ∸ 1) ≡ 0
+    falling-2 zero _ = refl
+    falling-2 (suc zero) _ = refl
+    falling-2 (suc (suc a)) (s≤s (s≤s ()))
+
+  -- The formula for every pair of sizes (`mixed-energy` covers a, b ≥ 2).
+  mixed-energy-any : ∀ a b →
+    (n ∸ 1) * total (λ A → total (λ B → E a b A B) V) V
+      ≡ choose n a * choose n b * ((n ∸ 1) * (a * b) + a * (a ∸ 1) * (b * (b ∸ 1)))
+  mixed-energy-any a b with NP.<-≤-connex a 2 | NP.<-≤-connex b 2
+  ... | inj₂ la | inj₂ lb = mixed-energy hs pair pair-weight pair-length shifts a b la lb
+  ... | inj₁ la | _ = trans (cong ((n ∸ 1) *_) (diag-only a b (λ h → cong (_* total (contained b 2 (pair h)) V) (small-moment a 2 (pair h) la))))
+      (trans (r (n ∸ 1) (choose n a * choose n b) (a * b) (b * (b ∸ 1)))
+        (cong (λ z → choose n a * choose n b * ((n ∸ 1) * (a * b) + z * (b * (b ∸ 1)))) (sym (falling-2 a la))))
+    where
+    r : ∀ m P x Y → m * (P * x) ≡ P * (m * x + 0 * Y)
+    r = solve-∀
+  ... | inj₂ _ | inj₁ lb = trans (cong ((n ∸ 1) *_) (diag-only a b (λ h → trans (cong (total (contained a 2 (pair h)) V *_) (small-moment b 2 (pair h) lb)) (NP.*-zeroʳ (total (contained a 2 (pair h)) V)))))
+      (trans (r (n ∸ 1) (choose n a * choose n b) (a * b) (a * (a ∸ 1)))
+        (cong (λ z → choose n a * choose n b * ((n ∸ 1) * (a * b) + a * (a ∸ 1) * z)) (sym (falling-2 b lb))))
+    where
+    r : ∀ m P x Y → m * (P * x) ≡ P * (m * x + Y * 0)
+    r = solve-∀
