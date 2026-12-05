@@ -193,7 +193,7 @@ module Ring (R : RawRing 0ℓ 0ℓ) where
     signs-vanishˡ ((plus , A , B) ∷ ts) (s ∷ ss) = combine-cong _⊞_ (signed ts) (unsigned ts) (A ⊗ B) (A ⊗ B) (signs-vanishˡ ts ss) (λ _ → refl)
     signs-vanishˡ ((minus , A , B) ∷ ts) (s ∷ ss) =
       ≐-trans (signed ts ⊖ (A ⊗ B)) (signed ts ⊕ (A ⊗ B)) (unsigned ts ⊕ (A ⊗ B))
-        (⊖≐⊕ (signed ts) (⊗-symmetricˡ B s)) (combine-cong _⊞_ (signed ts) (unsigned ts) (A ⊗ B) (A ⊗ B) (signs-vanishˡ ts ss) (λ _ → refl))
+        (⊖≐⊕ (signed ts) (⊗-symmetricˡ {A} B s)) (combine-cong _⊞_ (signed ts) (unsigned ts) (A ⊗ B) (A ⊗ B) (signs-vanishˡ ts ss) (λ _ → refl))
 
 ------------------------------------------------------------------------
 -- "Good" (symmetric with Pr[0] < 1) is not preserved without a field.
