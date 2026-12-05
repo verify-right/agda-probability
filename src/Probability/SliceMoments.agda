@@ -133,3 +133,78 @@ conditional {n} U T w s eq le = begin
   m≤w = NP.≤-trans (NP.≤-trans (NP.m≤m+n m s) (NP.≤-reflexive (sym eq))) le
   s≤w-m : s ≤ w ∸ m
   s≤w-m = NP.≤-trans (NP.≤-reflexive (sym (NP.m+n∸m≡n m s))) (NP.∸-monoˡ-≤ m (NP.≤-trans (NP.≤-reflexive (sym eq)) le))
+
+------------------------------------------------------------------------
+-- Submultiplicativity of slice inclusion probabilities.
+--
+-- q_s = (w)_s/(n)_s satisfies q_(a+b) ≤ q_a·q_b for w ≤ n (`submultiplicative`,
+-- cross-multiplied): conditioning on a present points lowers the inclusion
+-- ratio of the next b. Used for disjoint components in cluster bounds.
+
+private
+  ff-suc : ∀ x b → ff x (suc b) ≡ x * ff (x ∸ 1) b
+  ff-suc zero b = refl
+  ff-suc (suc x) b = refl
+
+  ff-split : ∀ x a b → ff x (a + b) ≡ ff x a * ff (x ∸ a) b
+  ff-split x zero b = sym (NP.+-identityʳ (ff x b))
+  ff-split zero (suc a) b = refl
+  ff-split (suc x) (suc a) b = trans (cong (suc x *_) (ff-split x a b)) (sym (NP.*-assoc (suc x) (ff x a) _))
+
+  -- (x ∸ a)·y ≤ x·(y ∸ a) for x ≤ y.
+  cross : ∀ a x y → x ≤ y → (x ∸ a) * y ≤ x * (y ∸ a)
+  cross zero x y _ = NP.≤-reflexive refl
+  cross (suc a) zero y _ = z≤n
+  cross (suc a) (suc x) (suc y) (s≤s le) = begin
+    (x ∸ a) * suc y               ≡⟨ NP.*-suc (x ∸ a) y ⟩
+    (x ∸ a) + (x ∸ a) * y         ≤⟨ NP.+-mono-≤ (NP.∸-monoˡ-≤ a le) (cross a x y le) ⟩
+    (y ∸ a) + x * (y ∸ a)         ≡⟨⟩
+    suc x * (y ∸ a) ∎
+    where open NP.≤-Reasoning
+
+  -- (x ∸ a)_b·(y)_b ≤ (x)_b·(y ∸ a)_b for x ≤ y.
+  shifted : ∀ a b x y → x ≤ y → ff (x ∸ a) b * ff y b ≤ ff x b * ff (y ∸ a) b
+  shifted a zero x y le = NP.≤-refl
+  shifted a (suc b) x y le = begin
+    ff (x ∸ a) (suc b) * ff y (suc b)
+      ≡⟨ cong₂ _*_ (ff-suc (x ∸ a) b) (ff-suc y b) ⟩
+    ((x ∸ a) * ff (x ∸ a ∸ 1) b) * (y * ff (y ∸ 1) b)
+      ≡⟨ cong (λ z → ((x ∸ a) * ff z b) * (y * ff (y ∸ 1) b)) (trans (NP.∸-+-assoc x a 1) (trans (cong (x ∸_) (NP.+-comm a 1)) (sym (NP.∸-+-assoc x 1 a)))) ⟩
+    ((x ∸ a) * ff (x ∸ 1 ∸ a) b) * (y * ff (y ∸ 1) b)
+      ≡⟨ mid (x ∸ a) (ff (x ∸ 1 ∸ a) b) y (ff (y ∸ 1) b) ⟩
+    ((x ∸ a) * y) * (ff (x ∸ 1 ∸ a) b * ff (y ∸ 1) b)
+      ≤⟨ NP.*-mono-≤ (cross a x y le) (shifted a b (x ∸ 1) (y ∸ 1) (NP.∸-monoˡ-≤ 1 le)) ⟩
+    (x * (y ∸ a)) * (ff (x ∸ 1) b * ff (y ∸ 1 ∸ a) b)
+      ≡⟨ mid′ x (y ∸ a) (ff (x ∸ 1) b) (ff (y ∸ 1 ∸ a) b) ⟩
+    (x * ff (x ∸ 1) b) * ((y ∸ a) * ff (y ∸ 1 ∸ a) b)
+      ≡⟨ cong (λ z → (x * ff (x ∸ 1) b) * ((y ∸ a) * ff z b)) (trans (NP.∸-+-assoc y 1 a) (trans (cong (y ∸_) (NP.+-comm 1 a)) (sym (NP.∸-+-assoc y a 1)))) ⟩
+    (x * ff (x ∸ 1) b) * ((y ∸ a) * ff (y ∸ a ∸ 1) b)
+      ≡⟨ sym (cong₂ _*_ (ff-suc x b) (ff-suc (y ∸ a) b)) ⟩
+    ff x (suc b) * ff (y ∸ a) (suc b) ∎
+    where
+    open NP.≤-Reasoning
+    mid : ∀ p q r t → (p * q) * (r * t) ≡ (p * r) * (q * t)
+    mid = solve-∀
+    mid′ : ∀ p q r t → (p * q) * (r * t) ≡ (p * r) * (q * t)
+    mid′ = solve-∀
+
+-- (w)_(a+b)·(n)_a·(n)_b ≤ (w)_a·(w)_b·(n)_(a+b), i.e. q_(a+b) ≤ q_a q_b.
+submultiplicative : ∀ w n a b → w ≤ n → ff w (a + b) * (ff n a * ff n b) ≤ ff w a * ff w b * ff n (a + b)
+submultiplicative w n a b le = begin
+  ff w (a + b) * (ff n a * ff n b)
+    ≡⟨ cong (_* (ff n a * ff n b)) (ff-split w a b) ⟩
+  ff w a * ff (w ∸ a) b * (ff n a * ff n b)
+    ≡⟨ arrange (ff w a) (ff (w ∸ a) b) (ff n a) (ff n b) ⟩
+  ff w a * ff n a * (ff (w ∸ a) b * ff n b)
+    ≤⟨ NP.*-monoʳ-≤ (ff w a * ff n a) (shifted a b w n le) ⟩
+  ff w a * ff n a * (ff w b * ff (n ∸ a) b)
+    ≡⟨ arrange′ (ff w a) (ff n a) (ff w b) (ff (n ∸ a) b) ⟩
+  ff w a * ff w b * (ff n a * ff (n ∸ a) b)
+    ≡⟨ cong (ff w a * ff w b *_) (sym (ff-split n a b)) ⟩
+  ff w a * ff w b * ff n (a + b) ∎
+  where
+  open NP.≤-Reasoning
+  arrange : ∀ p q r t → p * q * (r * t) ≡ p * r * (q * t)
+  arrange = solve-∀
+  arrange′ : ∀ p q r t → p * q * (r * t) ≡ p * r * (q * t)
+  arrange′ = solve-∀
