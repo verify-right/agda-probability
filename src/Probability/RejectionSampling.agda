@@ -29,7 +29,7 @@ module Probability.RejectionSampling where
 
 open import Data.Bool.Base using (Bool; true; false; _∧_; _∨_; not; if_then_else_)
 import Data.Bool.Properties as BP
-open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _^_)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _^_; _≤_; z≤n)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Permutation using (Permutation′; _⟨$⟩ʳ_)
@@ -152,6 +152,14 @@ module Draws (N : ℕ) where
   ΣV-cong : ∀ F {g h : Vec (Fin N) F → ℕ} → (∀ ws → g ws ≡ h ws) → ΣV F g ≡ ΣV F h
   ΣV-cong zero eq = eq []
   ΣV-cong (suc F) eq = sum-cong (λ d → ΣV-cong F (λ ws → eq (d ∷ ws)))
+
+  sum-mono : ∀ {N′} {f g : Fin N′ → ℕ} → (∀ d → f d ≤ g d) → sum f ≤ sum g
+  sum-mono {zero} le = z≤n
+  sum-mono {suc N′} le = NP.+-mono-≤ (le zero) (sum-mono (λ d → le (suc d)))
+
+  ΣV-mono : ∀ F {g h : Vec (Fin N) F → ℕ} → (∀ ws → g ws ≤ h ws) → ΣV F g ≤ ΣV F h
+  ΣV-mono zero le = le []
+  ΣV-mono (suc F) le = sum-mono (λ d → ΣV-mono F (λ ws → le (d ∷ ws)))
 
   sum-const : ∀ {N′} c → sum {N′} (λ _ → c) ≡ N′ * c
   sum-const {zero} c = refl
