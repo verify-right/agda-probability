@@ -1,0 +1,257 @@
+{-# OPTIONS --safe --without-K #-}
+-- The seed-free moment bound (Harel, Mousset and Samotij, "Upper tails via
+-- high moments and entropic stability", arXiv:1904.08212v2, Lemma 3.7),
+-- for an arbitrary finite law, with absolute thresholds.
+--
+-- Outcomes ω ∈ Ω carry weights μ(ω) ∈ ℕ (an unnormalized finite law).
+-- Edges e carry weights a(e) ∈ ℕ; `inE e ω` says e ⊆ ω, and
+--   X(ω) = Σ_e a(e)·[e ⊆ ω].
+-- A tuple t = (e₁, …, e_k) stands for the union of its edges; `In t ω`
+-- says all of them lie in ω. `Free t` abstracts "the union of t contains
+-- no seed", N(ω) "ω contains no seed". Hypotheses:
+--   * `shrink`: Free (e ∷ t) ⇒ Free t (a smaller union has fewer seeds);
+--   * `sound`: N(ω) and t ⊆ ω ⇒ Free t;
+--   * `local`: for Free t of length < L,
+--       Σ_e a(e)·μ(t ∪ e ⊆ S) ≤ b·μ(t ⊆ S),
+--     i.e. f(U_t) = E[X | U_t ⊆ S] ≤ b (or U_t has zero mass).
+-- Then (`seed-free`)
+--   T^L · μ(X ≥ T and N) ≤ b^L · μ(Ω).
+-- With seeds = sets U, |U| ≤ dL, f(U) ≥ b and every |e| ≤ d, `local` holds
+-- because U_t (|U_t| ≤ dL) is not a seed; that gives
+-- Pr[X ≥ T, no seed] ≤ (b/T)^L. No independence or monotonicity of f is
+-- used. `Levels` allows a factor β(k) per tuple length (sequential moment
+-- induction); the conclusion is then Π_{k<L} β(k) in place of b^L.
+-- Proof: Z_k = Σ_{|t| = k} a(t)·[Free t]·μ(t ⊆ S) satisfies
+-- Z_{k+1} ≤ b·Z_k (`step`), and μ(N·X^L) ≤ Z_L (`moment`).
+open import Data.List.Base using (List)
+open import Data.Nat.Base using (ℕ)
+open import Data.Bool.Base using (Bool)
+module Probability.SeedMoment {Ω E : Set} (outcomes : List Ω) (edges : List E)
+  (μ : Ω → ℕ) (a : E → ℕ) (inE : E → Ω → Bool) where
+
+open import Data.Nat.Base using (zero; suc; _+_; _*_; _^_; _≤_; _<_; _≤ᵇ_; z≤n; s≤s)
+import Data.Nat.Properties as N
+open import Data.Bool.Base using (true; false; _∧_; if_then_else_)
+import Data.Bool.Base
+open import Data.List.Base using ([]; _∷_; map; concatMap; length)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Probability.FixedWeight using (total; total-cong; total-+)
+open import Probability.ListTotals using (total-scale; total-map)
+open import Probability.Finite using (total-concatMap; total-mono; total-swap; total-zero)
+open import Data.Nat.Tactic.RingSolver using (solve-∀)
+
+bit : Bool → ℕ
+bit false = 0
+bit true = 1
+
+In : List E → Ω → Bool
+In [] ω = true
+In (e ∷ t) ω = inE e ω ∧ In t ω
+
+weightT : List E → ℕ
+weightT [] = 1
+weightT (e ∷ t) = a e * weightT t
+
+tuples : ℕ → List (List E)
+tuples zero = [] ∷ []
+tuples (suc k) = concatMap (λ e → map (e ∷_) (tuples k)) edges
+
+-- μ(event).
+mass : (Ω → ℕ) → ℕ
+mass g = total (λ ω → μ ω * g ω) outcomes
+
+X : Ω → ℕ
+X ω = total (λ e → a e * bit (inE e ω)) edges
+
+private
+  bit-∧ : ∀ x y → bit (x ∧ y) ≡ bit x * bit y
+  bit-∧ false y = refl
+  bit-∧ true y = sym (N.+-identityʳ (bit y))
+
+  -- Σ over tuples of length k+1 = Σ_e Σ_{t of length k}.
+  tuples-suc : ∀ (g : List E → ℕ) k → total g (tuples (suc k)) ≡ total (λ e → total (λ t → g (e ∷ t)) (tuples k)) edges
+  tuples-suc g k = trans (total-concatMap g (λ e → map (e ∷_) (tuples k)) edges)
+    (total-cong (λ e → total-map g (e ∷_) (tuples k)) edges)
+
+-- X(ω)^k = Σ_{|t| = k} a(t)·[t ⊆ ω].
+power : ∀ k ω → X ω ^ k ≡ total (λ t → weightT t * bit (In t ω)) (tuples k)
+power zero ω = refl
+power (suc k) ω = begin
+  X ω * X ω ^ k
+    ≡⟨ cong (X ω *_) (power k ω) ⟩
+  X ω * P
+    ≡⟨ N.*-comm (X ω) P ⟩
+  P * X ω
+    ≡⟨ sym (total-scale P (λ e → a e * bit (inE e ω)) edges) ⟩
+  total (λ e → P * (a e * bit (inE e ω))) edges
+    ≡⟨ total-cong (λ e → trans (N.*-comm P _) (sym (total-scale (a e * bit (inE e ω)) _ (tuples k)))) edges ⟩
+  total (λ e → total (λ t → a e * bit (inE e ω) * (weightT t * bit (In t ω))) (tuples k)) edges
+    ≡⟨ total-cong (λ e → total-cong (λ t → trans (shuffle (a e) (bit (inE e ω)) (weightT t) (bit (In t ω)))
+         (cong (a e * weightT t *_) (sym (bit-∧ (inE e ω) (In t ω))))) (tuples k)) edges ⟩
+  total (λ e → total (λ t → weightT (e ∷ t) * bit (In (e ∷ t) ω)) (tuples k)) edges
+    ≡⟨ sym (tuples-suc (λ t → weightT t * bit (In t ω)) k) ⟩
+  total (λ t → weightT t * bit (In t ω)) (tuples (suc k)) ∎
+  where
+  open Relation.Binary.PropositionalEquality.≡-Reasoning
+  import Relation.Binary.PropositionalEquality
+  P = total (λ t → weightT t * bit (In t ω)) (tuples k)
+  shuffle : ∀ x y z u → x * y * (z * u) ≡ x * z * (y * u)
+  shuffle = solve-∀
+
+-- Level-dependent factors: tuples of length k extend with factor β k.
+-- On a fixed-weight slice with prefix union of size u ≤ d·k, β k bounds
+-- Σ_e a(e)·(w − u)_(|e∖U|)/(n − u)_(|e∖U|) (sequential moment induction,
+-- Janson–Ruciński, arXiv:0905.0972, for fixed-weight sampling).
+prod : ℕ → (ℕ → ℕ) → ℕ
+prod zero β = 1
+prod (suc k) β = β k * prod k β
+
+module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ → ℕ)
+  (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (local : ∀ t → Free t ≡ true → length t < L →
+     total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ β (length t) * mass (λ ω → bit (In t ω))) where
+
+  Z : ℕ → ℕ
+  Z k = total (λ t → weightT t * bit (Free t) * mass (λ ω → bit (In t ω))) (tuples k)
+
+  private
+    open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
+
+    tuples-length : ∀ k → All (λ t → length t ≡ k) (tuples k)
+    tuples-length zero = refl ∷ []
+    tuples-length (suc k) = go edges
+      where
+      go : ∀ es → All (λ t → length t ≡ suc k) (concatMap (λ e → map (e ∷_) (tuples k)) es)
+      go [] = []
+      go (e ∷ es) = All.++⁺ (All.map⁺ (All.map (cong suc) (tuples-length k))) (go es)
+        where import Data.List.Relation.Unary.All.Properties as All
+
+    total-mono-All : ∀ {A : Set} {u v : A → ℕ} xs → All (λ x → u x ≤ v x) xs → total u xs ≤ total v xs
+    total-mono-All [] [] = z≤n
+    total-mono-All (x ∷ xs) (p ∷ ps) = N.+-mono-≤ p (total-mono-All xs ps)
+
+    free-le : ∀ e t → bit (Free (e ∷ t)) ≤ bit (Free t)
+    free-le e t with Free (e ∷ t) in fe
+    ... | false = z≤n
+    ... | true rewrite shrink e t fe = s≤s z≤n
+
+    P : List E → ℕ
+    P t = mass (λ ω → bit (In t ω))
+
+    per-tuple : ∀ t → length t < L →
+      weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges ≤ β (length t) * (weightT t * bit (Free t) * P t)
+    per-tuple t lt with Free t in ft
+    ... | false = N.≤-reflexive (trans (cong (_* total (λ e → a e * P (e ∷ t)) edges) (N.*-zeroʳ (weightT t)))
+                   (sym (trans (cong (λ z → β (length t) * (z * P t)) (N.*-zeroʳ (weightT t))) (N.*-zeroʳ (β (length t))))))
+    ... | true = N.≤-trans (N.*-monoʳ-≤ (weightT t * 1) (local t ft lt))
+                   (N.≤-reflexive (swap (weightT t * 1) (β (length t)) (P t)))
+      where
+      swap : ∀ x y z → x * (y * z) ≡ y * (x * z)
+      swap = solve-∀
+
+  step : ∀ k → k < L → Z (suc k) ≤ β k * Z k
+  step k lt = begin
+    Z (suc k)
+      ≡⟨ tuples-suc (λ t → weightT t * bit (Free t) * P t) k ⟩
+    total (λ e → total (λ t → a e * weightT t * bit (Free (e ∷ t)) * P (e ∷ t)) (tuples k)) edges
+      ≤⟨ total-mono (λ e → total-mono (λ t → N.*-monoˡ-≤ (P (e ∷ t)) (N.*-monoʳ-≤ (a e * weightT t) (free-le e t))) (tuples k)) edges ⟩
+    total (λ e → total (λ t → a e * weightT t * bit (Free t) * P (e ∷ t)) (tuples k)) edges
+      ≡⟨ total-swap (λ e t → a e * weightT t * bit (Free t) * P (e ∷ t)) edges (tuples k) ⟩
+    total (λ t → total (λ e → a e * weightT t * bit (Free t) * P (e ∷ t)) edges) (tuples k)
+      ≡⟨ total-cong (λ t → trans (total-cong (λ e → regroup (a e) (weightT t) (bit (Free t)) (P (e ∷ t))) edges)
+           (total-scale (weightT t * bit (Free t)) (λ e → a e * P (e ∷ t)) edges)) (tuples k) ⟩
+    total (λ t → weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges) (tuples k)
+      ≤⟨ total-mono-All (tuples k) (All.map (λ {t} len → subst (λ z → _ ≤ β z * _) len (per-tuple t (subst (_< L) (sym len) lt))) (tuples-length k)) ⟩
+    total (λ t → β k * (weightT t * bit (Free t) * P t)) (tuples k)
+      ≡⟨ total-scale (β k) _ (tuples k) ⟩
+    β k * Z k ∎
+    where
+    open N.≤-Reasoning
+    regroup : ∀ x y z u → x * y * z * u ≡ y * z * (x * u)
+    regroup = solve-∀
+
+  iterate : ∀ k → k ≤ L → Z k ≤ prod k β * Z 0
+  iterate zero _ = N.≤-reflexive (sym (N.+-identityʳ (Z 0)))
+  iterate (suc k) le = N.≤-trans (step k le)
+    (N.≤-trans (N.*-monoʳ-≤ (β k) (iterate k (N.≤-trans (N.n≤1+n k) le))) (N.≤-reflexive (sym (N.*-assoc (β k) (prod k β) (Z 0)))))
+
+  Z0 : Z 0 ≤ mass (λ _ → 1)
+  Z0 with Free []
+  ... | false = z≤n
+  ... | true = N.≤-reflexive (trans (N.+-identityʳ (mass (λ _ → 1) + 0)) (N.+-identityʳ (mass (λ _ → 1))))
+
+  -- μ(N · X^L) ≤ Z_L.
+  moment : mass (λ ω → bit (N ω) * X ω ^ L) ≤ Z L
+  moment = begin
+    mass (λ ω → bit (N ω) * X ω ^ L)
+      ≡⟨ total-cong (λ ω → cong (λ z → μ ω * (bit (N ω) * z)) (power L ω)) outcomes ⟩
+    total (λ ω → μ ω * (bit (N ω) * total (λ t → weightT t * bit (In t ω)) (tuples L))) outcomes
+      ≡⟨ total-cong (λ ω → trans (cong (μ ω *_) (sym (total-scale (bit (N ω)) _ (tuples L))))
+           (sym (total-scale (μ ω) _ (tuples L)))) outcomes ⟩
+    total (λ ω → total (λ t → μ ω * (bit (N ω) * (weightT t * bit (In t ω)))) (tuples L)) outcomes
+      ≡⟨ total-swap _ outcomes (tuples L) ⟩
+    total (λ t → total (λ ω → μ ω * (bit (N ω) * (weightT t * bit (In t ω)))) outcomes) (tuples L)
+      ≤⟨ total-mono (λ t → total-mono (λ ω → pointwise t ω) outcomes) (tuples L) ⟩
+    total (λ t → total (λ ω → weightT t * bit (Free t) * (μ ω * bit (In t ω))) outcomes) (tuples L)
+      ≡⟨ total-cong (λ t → total-scale (weightT t * bit (Free t)) _ outcomes) (tuples L) ⟩
+    Z L ∎
+    where
+    open N.≤-Reasoning
+    pointwise : ∀ t ω → μ ω * (bit (N ω) * (weightT t * bit (In t ω))) ≤ weightT t * bit (Free t) * (μ ω * bit (In t ω))
+    pointwise t ω with N ω in n | In t ω in i
+    ... | false | _ = N.≤-reflexive (trans (cong (μ ω *_) refl) (trans (N.*-zeroʳ (μ ω)) refl)) ⟨ N.≤-trans ⟩ z≤n
+      where open import Function.Base using (_⟨_⟩_)
+    ... | true | false = N.≤-reflexive (trans (cong (μ ω *_) (trans (N.+-identityʳ _) (N.*-zeroʳ (weightT t)))) (N.*-zeroʳ (μ ω)))
+                          ⟨ N.≤-trans ⟩ z≤n
+      where open import Function.Base using (_⟨_⟩_)
+    ... | true | true rewrite sound t ω n i = N.≤-reflexive (shape (μ ω) (weightT t))
+      where
+      shape : ∀ m w → m * (1 * (w * 1)) ≡ w * 1 * (m * 1)
+      shape = solve-∀
+
+  -- Markov: T^L · μ(N and X ≥ T) ≤ b^L · μ(Ω).
+  seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ prod L β * mass (λ _ → 1)
+  seed-free T = begin
+    T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω)))
+      ≡⟨ sym (total-scale (T ^ L) _ outcomes) ⟩
+    total (λ ω → T ^ L * (μ ω * bit (N ω ∧ (T ≤ᵇ X ω)))) outcomes
+      ≤⟨ total-mono (λ ω → markov ω) outcomes ⟩
+    mass (λ ω → bit (N ω) * X ω ^ L)
+      ≤⟨ moment ⟩
+    Z L
+      ≤⟨ iterate L N.≤-refl ⟩
+    prod L β * Z 0
+      ≤⟨ N.*-monoʳ-≤ (prod L β) Z0 ⟩
+    prod L β * mass (λ _ → 1) ∎
+    where
+    open N.≤-Reasoning
+    markov : ∀ ω → T ^ L * (μ ω * bit (N ω ∧ (T ≤ᵇ X ω))) ≤ μ ω * (bit (N ω) * X ω ^ L)
+    markov ω with N ω | T ≤ᵇ X ω in le
+    ... | false | _ = N.≤-reflexive (trans (cong (T ^ L *_) (N.*-zeroʳ (μ ω))) (trans (N.*-zeroʳ (T ^ L)) (sym (N.*-zeroʳ (μ ω)))))
+    ... | true | false = N.≤-reflexive (trans (cong (T ^ L *_) (N.*-zeroʳ (μ ω))) (N.*-zeroʳ (T ^ L))) ⟨ N.≤-trans ⟩ z≤n
+      where open import Function.Base using (_⟨_⟩_)
+    ... | true | true = N.≤-trans (N.≤-reflexive (swap (T ^ L) (μ ω)))
+        (N.*-monoʳ-≤ (μ ω) (N.≤-trans (N.≤-reflexive (N.*-identityʳ (T ^ L)))
+          (N.≤-trans (N.^-monoˡ-≤ L (N.≤ᵇ⇒≤ T (X ω) (subst T′ (sym le) _))) (N.≤-reflexive (sym (N.+-identityʳ (X ω ^ L)))))))
+      where
+      T′ = Data.Bool.Base.T
+      swap : ∀ x m → x * (m * 1) ≡ m * (x * 1)
+      swap = solve-∀
+
+-- Constant factor b: the seed-free bound T^L·μ(X ≥ T, no seed) ≤ b^L·μ(Ω).
+module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
+  (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (local : ∀ t → Free t ≡ true → length t < L →
+     total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))) where
+
+  open Levels Free N L (λ _ → b) shrink sound local public using (Z; step; moment)
+
+  private
+    prod-const : ∀ k → prod k (λ _ → b) ≡ b ^ k
+    prod-const zero = refl
+    prod-const (suc k) = cong (b *_) (prod-const k)
+
+  seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ b ^ L * mass (λ _ → 1)
+  seed-free T = subst (λ z → _ ≤ z * mass (λ _ → 1)) (prod-const L) (Levels.seed-free Free N L (λ _ → b) shrink sound local T)
