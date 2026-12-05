@@ -184,3 +184,93 @@ private
   direct = refl
   expanded : total (λ t → product (map (λ _ → 1) t) * count (λ v → (weight v ≡ᵇ 3) ∧ all-sub (map edge t) v) (vectors 5)) (tuples 2 cycle) ≡ 25
   expanded = refl
+
+------------------------------------------------------------------------
+-- Conditional slice law.
+--
+-- Fix a set W of coordinates and a pattern P ⊆ W. The weight-(|P| + k)
+-- vectors agreeing with P on W are counted by C(n − |W|, k)
+-- (`pattern-count`): conditioned on its restriction to W, a uniform
+-- fixed-weight vector is uniform of weight k on the complement of W.
+-- This is the true conditional law that replaces independent resampling
+-- in moment recursions (cf. OpenAI `square_moment_step`).
+
+agree : ∀ {n} → Vector n → Vector n → Vector n → Bool
+agree {zero} W P v = true
+agree {suc n} W P v = (if W zero then (if P zero then v zero else not (v zero)) else true) ∧ agree (tail W) (tail P) (tail v)
+
+outside : ∀ {n} → Vector n → ℕ
+outside {zero} W = 0
+outside {suc n} W = (if W zero then 0 else 1) + outside (tail W)
+
+private
+  open import Data.Empty using (⊥-elim)
+  open import Data.Nat.Base using (s≤s; z≤n)
+
+  -- A vector agreeing with P on W ⊇ P has at least |P| ones.
+  agree-weight : ∀ {n} (W P v : Vector n) → sub P W ≡ true → agree W P v ≡ true → weight P ≤ weight v
+  agree-weight {zero} W P v s a = z≤n
+  agree-weight {suc n} W P v s a with W zero | P zero | v zero
+  ... | true  | true  | true  = s≤s (agree-weight (tail W) (tail P) (tail v) s a)
+  ... | true  | false | false = agree-weight (tail W) (tail P) (tail v) s a
+  ... | false | false | true  = NP.m≤n⇒m≤1+n (agree-weight (tail W) (tail P) (tail v) s a)
+  ... | false | false | false = agree-weight (tail W) (tail P) (tail v) s a
+  ... | true  | true  | false = ⊥-elim (f≢t a)
+    where f≢t : false ≡ true → Data.Empty.⊥
+          f≢t ()
+          import Data.Empty
+  ... | true  | false | true  = ⊥-elim (f≢t a)
+    where f≢t : false ≡ true → Data.Empty.⊥
+          f≢t ()
+          import Data.Empty
+  ... | false | true  | _     = ⊥-elim (f≢t s)
+    where f≢t : false ≡ true → Data.Empty.⊥
+          f≢t ()
+          import Data.Empty
+
+  never : ∀ {A : Set} (xs : List A) → count (λ _ → false) xs ≡ 0
+  never [] = refl
+  never (_ ∷ xs) = never xs
+
+  ≡ᵇ-false : ∀ a b → b ≤ a → (suc a ≡ᵇ b) ≡ false
+  ≡ᵇ-false a zero _ = refl
+  ≡ᵇ-false (suc a) (suc b) (s≤s le) = ≡ᵇ-false a b le
+
+open import Probability.FixedWeight using (count-++; count-map; cons)
+
+pattern-count : ∀ {n} (W P : Vector n) → sub P W ≡ true → ∀ k →
+  count (λ v → (weight v ≡ᵇ weight P + k) ∧ agree W P v) (vectors n) ≡ choose (outside W) k
+pattern-count {zero} W P s zero = refl
+pattern-count {zero} W P s (suc k) = refl
+pattern-count {suc n} W P s k =
+  trans (count-++ p (map (cons false) vs) (map (cons true) vs))
+    (trans (cong₂ _+_ (count-map p (cons false) vs) (count-map p (cons true) vs)) (cases (W zero) (P zero) k refl refl s))
+  where
+  vs = vectors n
+  W′ = tail W
+  P′ = tail P
+  p = λ v → (weight v ≡ᵇ weight P + k) ∧ agree W P v
+  q : ℕ → Vector (suc n) → Bool
+  q k v = (weight v ≡ᵇ weight P + k) ∧ agree W P v
+  cases : ∀ a b k → W zero ≡ a → P zero ≡ b → sub P W ≡ true →
+    count (λ v → q k (cons false v)) vs + count (λ v → q k (cons true v)) vs ≡ choose (outside W) k
+  cases true true k wa pb s rewrite wa | pb =
+    trans (cong₂ _+_ (trans (count-cong (λ v → BP.∧-zeroʳ _) vs) (never vs)) (pattern-count W′ P′ s k)) refl
+  cases true false k wa pb s rewrite wa | pb =
+    trans (cong₂ _+_ (pattern-count W′ P′ s k) (trans (count-cong (λ v → BP.∧-zeroʳ _) vs) (never vs))) (NP.+-identityʳ _)
+  cases false true k wa pb s rewrite wa | pb = ⊥-elim (f≢t s)
+    where f≢t : false ≡ true → Data.Empty.⊥
+          f≢t ()
+          import Data.Empty
+  cases false false zero wa pb s rewrite wa | pb = trans (cong₂ _+_ (pattern-count W′ P′ s 0)
+                 (trans (count-cong (λ v → zero-half v) vs) (never vs))) refl
+    where
+    zero-half : ∀ v → ((suc (weight v) ≡ᵇ weight P′ + 0) ∧ agree W′ P′ v) ≡ false
+    zero-half v with agree W′ P′ v in a
+    ... | false = BP.∧-zeroʳ _
+    ... | true = trans (cong (_∧ true) (≡ᵇ-false (weight v) (weight P′ + 0)
+                   (NP.≤-trans (NP.≤-reflexive (NP.+-identityʳ (weight P′))) (agree-weight W′ P′ v s a)))) refl
+  cases false false (suc k′) wa pb s rewrite wa | pb = trans (cong₂ _+_ (pattern-count W′ P′ s (suc k′))
+                   (trans (count-cong (λ v → cong (λ z → (suc (weight v) ≡ᵇ z) ∧ agree W′ P′ v) (NP.+-suc (weight P′) k′)) vs)
+                     (pattern-count W′ P′ s k′)))
+                 (NP.+-comm (choose (outside W′) (suc k′)) (choose (outside W′) k′))
