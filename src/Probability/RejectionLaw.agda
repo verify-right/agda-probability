@@ -12,7 +12,7 @@ module Probability.RejectionLaw where
 
 open import Data.Bool.Base using (Bool; true; false; _∧_; not; if_then_else_)
 import Data.Bool.Properties as BP
-open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _^_; _≡ᵇ_)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _^_; _≡ᵇ_; _≤_; z≤n)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.List.Base using (List; []; _∷_)
@@ -208,3 +208,50 @@ module Law {N M : ℕ} (acc : Fin N → Bool) (res : Fin N → Fin M) {k : ℕ} 
     O = outcomes F 0 n (m ∷ [])
     re : ∀ a o x → a * o * x ≡ o * (a * x)
     re a o x = trans (cong (_* x) (NP.*-comm a o)) (NP.*-assoc o a x)
+
+  -- At most N^F draw sequences succeed, and each success produces one pair
+  -- of the slice: outcomes·#slice ≤ N^F.
+  value-one : ∀ o → value (λ _ _ → 1) o ≤ 1
+  value-one (just (U ∷ V ∷ [])) = NP.≤-refl
+  value-one nothing = z≤n
+  value-one (just []) = z≤n
+  value-one (just (_ ∷ [])) = z≤n
+  value-one (just (_ ∷ _ ∷ _ ∷ _)) = z≤n
+
+  pairs : ℕ → ℕ → ℕ
+  pairs n m = Σw {M} (λ U → Σw {M} (λ V → ind (ok n m U V)))
+
+  successes : ∀ F n m → outcomes F 0 n (m ∷ []) * pairs n m ≤ N ^ F
+  successes F n m = begin
+    outcomes F 0 n (m ∷ []) * pairs n m
+      ≡⟨ cong (outcomes F 0 n (m ∷ []) *_) (Σw-cong {M} (λ U → Σw-cong {M} (λ V → sym (NP.*-identityʳ _)))) ⟩
+    outcomes F 0 n (m ∷ []) * Σw {M} (λ U → Σw {M} (λ V → ind (ok n m U V) * 1))
+      ≡⟨ average F n m (λ _ _ → 1) ((λ _ _ → refl) , (λ _ _ → refl)) ⟨
+    ΣV F (λ ws → value (λ _ _ → 1) (run F empty n (m ∷ []) ws))
+      ≤⟨ ΣV-mono F (λ ws → value-one (run F empty n (m ∷ []) ws)) ⟩
+    ΣV F (λ _ → 1)
+      ≡⟨ ΣV-const F 1 ⟩
+    N ^ F * 1
+      ≡⟨ NP.*-identityʳ _ ⟩
+    N ^ F ∎
+    where open NP.≤-Reasoning
+
+  -- Transfer to the uniform law: for g ≥ 0, the expectation of g over the
+  -- sampler (0 on exhaustion) is at most its expectation over uniform pairs:
+  --   #slice · Σ_ws value g ≤ N^F · Σ_{|U| = n, |V| = m} g(U, V).
+  transfer : ∀ F n m g → Extensional₂ g →
+    pairs n m * ΣV F (λ ws → value g (run F empty n (m ∷ []) ws))
+      ≤ N ^ F * Σw {M} (λ U → Σw {M} (λ V → ind (ok n m U V) * g U V))
+  transfer F n m g ext = begin
+    pairs n m * ΣV F (λ ws → value g (run F empty n (m ∷ []) ws))
+      ≡⟨ cong (pairs n m *_) (average F n m g ext) ⟩
+    pairs n m * (O * G)
+      ≡⟨ sym (NP.*-assoc (pairs n m) O G) ⟩
+    pairs n m * O * G
+      ≡⟨ cong (_* G) (NP.*-comm (pairs n m) O) ⟩
+    O * pairs n m * G
+      ≤⟨ NP.*-monoˡ-≤ G (successes F n m) ⟩
+    N ^ F * G ∎
+    where open NP.≤-Reasoning
+          O = outcomes F 0 n (m ∷ [])
+          G = Σw {M} (λ U → Σw {M} (λ V → ind (ok n m U V) * g U V))
