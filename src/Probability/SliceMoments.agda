@@ -11,6 +11,7 @@ module Probability.SliceMoments where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; z≤n; s≤s; _≡ᵇ_)
 import Data.Nat.Properties as NP
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Probability.FixedWeight using (choose)
@@ -232,3 +233,153 @@ covariance (suc n) (suc w) (s≤s le) =
   import Relation.Binary.PropositionalEquality
   core : ∀ a d → suc (a + d) * (suc a * a) + suc a * d ≡ (a + d) * (suc a * suc a)
   core = solve-∀
+
+------------------------------------------------------------------------
+-- Falling-factorial Vandermonde:
+--   Σ_{j=0}^{r} C(r, j)·(A)_(r−j)·(B)_j = (A + B)_r               (`vandermonde`).
+-- It gives the intersection-transform coefficients: for N = n − m,
+-- W = w − m, an edge with r of its k points outside the seed has
+--   (W)_(k−r)/(N)_(k−r) = Σ_j C(r, j)·(W)_(k−j)(N − W)_j/(N)_k,
+-- since (W)_(k−j) = (W)_(k−r)(W − k + r)_(r−j) and (N)_k = (N)_(k−r)(N − k + r)_r.
+-- Proof by induction on A with the Pascal rule
+--   (x + 1)_(s+1) = (x)_(s+1) + (s + 1)(x)_s                       (`ff-pascal`)
+-- and C(r + 1, j)(r + 1 − j) = (r + 1)·C(r, j)                     (`absorb′`).
+
+-- Σ_{j<k} f j.
+below : ℕ → (ℕ → ℕ) → ℕ
+below zero f = 0
+below (suc k) f = below k f + f k
+
+below-cong : ∀ k {f g : ℕ → ℕ} → (∀ j → j Data.Nat.Base.< k → f j ≡ g j) → below k f ≡ below k g
+below-cong zero e = refl
+below-cong (suc k) e = cong₂ _+_ (below-cong k (λ j lt → e j (NP.m<n⇒m<1+n lt))) (e k (NP.n<1+n k))
+  where import Data.Nat.Base
+
+below-+ : ∀ k (f g : ℕ → ℕ) → below k (λ j → f j + g j) ≡ below k f + below k g
+below-+ zero f g = refl
+below-+ (suc k) f g = trans (cong (_+ (f k + g k)) (below-+ k f g)) (swap4 (below k f) (below k g) (f k) (g k))
+  where
+  swap4 : ∀ a b c d → (a + b) + (c + d) ≡ (a + c) + (b + d)
+  swap4 = solve-∀
+
+below-scale : ∀ k c (f : ℕ → ℕ) → below k (λ j → c * f j) ≡ c * below k f
+below-scale zero c f = sym (NP.*-zeroʳ c)
+below-scale (suc k) c f = trans (cong (_+ c * f k) (below-scale k c f)) (sym (NP.*-distribˡ-+ c (below k f) (f k)))
+
+ff-tail : ∀ x s → ff x (suc s) ≡ ff x s * (x ∸ s)
+ff-tail zero zero = refl
+ff-tail zero (suc s) = refl
+ff-tail (suc x) zero = trans (NP.*-identityʳ (suc x)) (sym (NP.+-identityʳ (suc x)))
+ff-tail (suc x) (suc s) = trans (cong (suc x *_) (ff-tail x s)) (sym (NP.*-assoc (suc x) (ff x s) (x ∸ s)))
+
+ff-above : ∀ x s → x Data.Nat.Base.< s → ff x s ≡ 0
+ff-above zero (suc s) _ = refl
+ff-above (suc x) (suc s) (s≤s lt) = trans (cong (suc x *_) (ff-above x s lt)) (NP.*-zeroʳ (suc x))
+  where import Data.Nat.Base
+
+ff-pascal : ∀ x s → ff (suc x) (suc s) ≡ ff x (suc s) + suc s * ff x s
+ff-pascal x s with NP.≤-<-connex s x
+... | inj₁ s≤x = trans (cong (_* ff x s) (sym (trans (NP.+-comm (x ∸ s) (suc s)) (cong suc (NP.m+[n∸m]≡n s≤x)))))
+  (trans (NP.*-distribʳ-+ (ff x s) (x ∸ s) (suc s))
+    (cong₂ _+_ (trans (NP.*-comm (x ∸ s) (ff x s)) (sym (ff-tail x s))) refl))
+
+... | inj₂ x<s = trans (cong (suc x *_) (ff-above x s x<s))
+  (trans (NP.*-zeroʳ (suc x)) (sym (cong₂ _+_ (trans (ff-tail x s) (cong (_* (x ∸ s)) (ff-above x s x<s))) (trans (cong (suc s *_) (ff-above x s x<s)) (NP.*-zeroʳ (suc s))))))
+
+absorb′ : ∀ r j → choose (suc r) j * (suc r ∸ j) ≡ suc r * choose r j
+absorb′ r zero = trans (NP.+-identityʳ (suc r) ⟨ trans ⟩ refl) (sym (NP.*-identityʳ (suc r)))
+  where open import Function.Base using (_⟨_⟩_)
+absorb′ r (suc j) with NP.≤-<-connex (suc j) (suc r)
+... | inj₂ r<j = trans (cong (_* (r ∸ j)) (choose-above (suc r) (suc j) r<j))
+    (sym (trans (cong (suc r *_) (choose-above r (suc j) (NP.≤-trans (NP.n≤1+n (suc r)) r<j))) (NP.*-zeroʳ (suc r))))
+... | inj₁ (s≤s j≤r) = NP.+-cancelʳ-≡ (suc r * choose r j) (X * (r ∸ j)) (suc r * choose r (suc j)) (begin
+    X * (r ∸ j) + suc r * choose r j        ≡⟨ cong (X * (r ∸ j) +_) (sym (absorb r j)) ⟩
+    X * (r ∸ j) + X * suc j                 ≡⟨ sym (NP.*-distribˡ-+ X (r ∸ j) (suc j)) ⟩
+    X * ((r ∸ j) + suc j)                   ≡⟨ cong (X *_) (trans (NP.+-suc (r ∸ j) j) (cong suc (NP.m∸n+n≡m j≤r))) ⟩
+    X * suc r                               ≡⟨ NP.*-comm X (suc r) ⟩
+    suc r * (choose r j + choose r (suc j)) ≡⟨ NP.*-distribˡ-+ (suc r) (choose r j) (choose r (suc j)) ⟩
+    suc r * choose r j + suc r * choose r (suc j) ≡⟨ NP.+-comm (suc r * choose r j) _ ⟩
+    suc r * choose r (suc j) + suc r * choose r j ∎)
+  where
+  open Relation.Binary.PropositionalEquality.≡-Reasoning
+  import Relation.Binary.PropositionalEquality
+  X = choose (suc r) (suc j)
+
+module _ (B : ℕ) where
+  term : ℕ → ℕ → ℕ → ℕ
+  term A r j = choose r j * ff A (r ∸ j) * ff B j
+
+  V : ℕ → ℕ → ℕ
+  V A r = below (suc r) (term A r)
+
+  private
+    below-zero : ∀ k (f : ℕ → ℕ) → (∀ j → j Data.Nat.Base.< k → f j ≡ 0) → below k f ≡ 0
+    below-zero zero f e = refl
+    below-zero (suc k) f e = cong₂ _+_ (below-zero k f (λ j lt → e j (NP.m<n⇒m<1+n lt))) (e k (NP.n<1+n k))
+      where import Data.Nat.Base
+
+    gap : ∀ r j → j Data.Nat.Base.< r → r ∸ j ≡ suc (r ∸ suc j)
+    gap (suc r) zero _ = refl
+    gap (suc r) (suc j) (s≤s lt) = gap r j lt
+      where import Data.Nat.Base
+
+    last : ∀ A r → term A r r ≡ ff B r
+    last A r = trans (cong (λ z → choose r r * ff A z * ff B r) (NP.n∸n≡0 r))
+      (trans (cong (λ c → c * 1 * ff B r) (choose-self r)) (NP.+-identityʳ (ff B r)))
+
+    -- One more element in A: term_{A+1} = term_A + (r+1)·term_A at r.
+    step-term : ∀ A r j → j Data.Nat.Base.< suc r →
+      term (suc A) (suc r) j ≡ term A (suc r) j + suc r * term A r j
+    step-term A r j lt = begin
+      choose (suc r) j * ff (suc A) (suc r ∸ j) * ff B j
+        ≡⟨ cong (λ z → choose (suc r) j * ff (suc A) z * ff B j) (gap (suc r) j lt) ⟩
+      choose (suc r) j * ff (suc A) (suc k) * ff B j
+        ≡⟨ cong (λ z → choose (suc r) j * z * ff B j) (ff-pascal A k) ⟩
+      choose (suc r) j * (ff A (suc k) + suc k * ff A k) * ff B j
+        ≡⟨ expand (choose (suc r) j) (ff A (suc k)) (suc k) (ff A k) (ff B j) ⟩
+      choose (suc r) j * ff A (suc k) * ff B j + choose (suc r) j * suc k * ff A k * ff B j
+        ≡⟨ cong₂ _+_ (cong (λ z → choose (suc r) j * ff A z * ff B j) (sym (gap (suc r) j lt)))
+             (cong (λ z → z * ff A k * ff B j) (trans (cong (choose (suc r) j *_) (sym (gap (suc r) j lt))) (absorb′ r j))) ⟩
+      term A (suc r) j + suc r * choose r j * ff A k * ff B j
+        ≡⟨ cong (term A (suc r) j +_) (trans (assoc3 (suc r) (choose r j) (ff A k) (ff B j))
+             (cong (λ z → suc r * (choose r j * ff A z * ff B j)) (sym (k≡ r j lt)))) ⟩
+      term A (suc r) j + suc r * term A r j ∎
+      where
+      open Relation.Binary.PropositionalEquality.≡-Reasoning
+      import Relation.Binary.PropositionalEquality
+      k = suc r ∸ suc j
+      k≡ : ∀ r j → j Data.Nat.Base.< suc r → r ∸ j ≡ suc r ∸ suc j
+      k≡ r j _ = refl
+      expand : ∀ c x y z b → c * (x + y * z) * b ≡ c * x * b + c * y * z * b
+      expand = solve-∀
+      assoc3 : ∀ a b c d → a * b * c * d ≡ a * (b * c * d)
+      assoc3 = solve-∀
+
+  vandermonde : ∀ A r → V A r ≡ ff (A + B) r
+  vandermonde A zero = trans (NP.+-identityˡ _) (trans (NP.+-identityʳ _) (NP.*-identityʳ 1 ⟨ trans ⟩ refl))
+    where open import Function.Base using (_⟨_⟩_)
+  vandermonde zero (suc r) =
+    trans (cong (_+ term 0 (suc r) (suc r)) (below-zero (suc r) (term 0 (suc r)) zero-term))
+      (last 0 (suc r))
+    where
+    zero-term : ∀ j → j Data.Nat.Base.< suc r → term 0 (suc r) j ≡ 0
+    zero-term j lt = trans (cong (λ z → choose (suc r) j * ff 0 z * ff B j) (gap (suc r) j lt))
+      (trans (cong (_* ff B j) (NP.*-zeroʳ (choose (suc r) j))) refl)
+      where import Data.Nat.Base
+  vandermonde (suc A) (suc r) = begin
+    below (suc r) (term (suc A) (suc r)) + term (suc A) (suc r) (suc r)
+      ≡⟨ cong₂ _+_ (below-cong (suc r) (step-term A r)) (trans (last (suc A) (suc r)) (sym (last A (suc r)))) ⟩
+    below (suc r) (λ j → term A (suc r) j + suc r * term A r j) + term A (suc r) (suc r)
+      ≡⟨ cong (_+ term A (suc r) (suc r)) (trans (below-+ (suc r) _ _) (cong (below (suc r) (term A (suc r)) +_) (below-scale (suc r) (suc r) (term A r)))) ⟩
+    below (suc r) (term A (suc r)) + suc r * V A r + term A (suc r) (suc r)
+      ≡⟨ swap (below (suc r) (term A (suc r))) (suc r * V A r) (term A (suc r) (suc r)) ⟩
+    V A (suc r) + suc r * V A r
+      ≡⟨ cong₂ _+_ (vandermonde A (suc r)) (cong (suc r *_) (vandermonde A r)) ⟩
+    ff (A + B) (suc r) + suc r * ff (A + B) r
+      ≡⟨ sym (ff-pascal (A + B) r) ⟩
+    ff (suc A + B) (suc r) ∎
+    where
+    open Relation.Binary.PropositionalEquality.≡-Reasoning
+    import Relation.Binary.PropositionalEquality
+    swap : ∀ a b c → a + b + c ≡ a + c + b
+    swap = solve-∀
