@@ -19,7 +19,9 @@
 -- With seeds = sets U, |U| ≤ dL, f(U) ≥ b and every |e| ≤ d, `local` holds
 -- because U_t (|U_t| ≤ dL) is not a seed; that gives
 -- Pr[X ≥ T, no seed] ≤ (b/T)^L. No independence or monotonicity of f is
--- used. Proof: Z_k = Σ_{|t| = k} a(t)·[Free t]·μ(t ⊆ S) satisfies
+-- used. `Levels` allows a factor β(k) per tuple length (sequential moment
+-- induction); the conclusion is then Π_{k<L} β(k) in place of b^L.
+-- Proof: Z_k = Σ_{|t| = k} a(t)·[Free t]·μ(t ⊆ S) satisfies
 -- Z_{k+1} ≤ b·Z_k (`step`), and μ(N·X^L) ≤ Z_L (`moment`).
 open import Data.List.Base using (List)
 open import Data.Nat.Base using (ℕ)
@@ -96,11 +98,19 @@ power (suc k) ω = begin
   shuffle : ∀ x y z u → x * y * (z * u) ≡ x * z * (y * u)
   shuffle = solve-∀
 
-module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
+-- Level-dependent factors: tuples of length k extend with factor β k.
+-- On a fixed-weight slice with prefix union of size u ≤ d·k, β k bounds
+-- Σ_e a(e)·(w − u)_(|e∖U|)/(n − u)_(|e∖U|) (sequential moment induction,
+-- Janson–Ruciński, arXiv:0905.0972, for fixed-weight sampling).
+prod : ℕ → (ℕ → ℕ) → ℕ
+prod zero β = 1
+prod (suc k) β = β k * prod k β
+
+module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ → ℕ)
   (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
   (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
   (local : ∀ t → Free t ≡ true → length t < L →
-     total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))) where
+     total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ β (length t) * mass (λ ω → bit (In t ω))) where
 
   Z : ℕ → ℕ
   Z k = total (λ t → weightT t * bit (Free t) * mass (λ ω → bit (In t ω))) (tuples k)
@@ -130,17 +140,17 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
     P t = mass (λ ω → bit (In t ω))
 
     per-tuple : ∀ t → length t < L →
-      weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges ≤ b * (weightT t * bit (Free t) * P t)
+      weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges ≤ β (length t) * (weightT t * bit (Free t) * P t)
     per-tuple t lt with Free t in ft
     ... | false = N.≤-reflexive (trans (cong (_* total (λ e → a e * P (e ∷ t)) edges) (N.*-zeroʳ (weightT t)))
-                   (sym (trans (cong (λ z → b * (z * P t)) (N.*-zeroʳ (weightT t))) (N.*-zeroʳ b))))
+                   (sym (trans (cong (λ z → β (length t) * (z * P t)) (N.*-zeroʳ (weightT t))) (N.*-zeroʳ (β (length t))))))
     ... | true = N.≤-trans (N.*-monoʳ-≤ (weightT t * 1) (local t ft lt))
-                   (N.≤-reflexive (swap (weightT t * 1) b (P t)))
+                   (N.≤-reflexive (swap (weightT t * 1) (β (length t)) (P t)))
       where
       swap : ∀ x y z → x * (y * z) ≡ y * (x * z)
       swap = solve-∀
 
-  step : ∀ k → k < L → Z (suc k) ≤ b * Z k
+  step : ∀ k → k < L → Z (suc k) ≤ β k * Z k
   step k lt = begin
     Z (suc k)
       ≡⟨ tuples-suc (λ t → weightT t * bit (Free t) * P t) k ⟩
@@ -152,19 +162,19 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
       ≡⟨ total-cong (λ t → trans (total-cong (λ e → regroup (a e) (weightT t) (bit (Free t)) (P (e ∷ t))) edges)
            (total-scale (weightT t * bit (Free t)) (λ e → a e * P (e ∷ t)) edges)) (tuples k) ⟩
     total (λ t → weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges) (tuples k)
-      ≤⟨ total-mono-All (tuples k) (All.map (λ {t} len → per-tuple t (subst (_< L) (sym len) lt)) (tuples-length k)) ⟩
-    total (λ t → b * (weightT t * bit (Free t) * P t)) (tuples k)
-      ≡⟨ total-scale b _ (tuples k) ⟩
-    b * Z k ∎
+      ≤⟨ total-mono-All (tuples k) (All.map (λ {t} len → subst (λ z → _ ≤ β z * _) len (per-tuple t (subst (_< L) (sym len) lt))) (tuples-length k)) ⟩
+    total (λ t → β k * (weightT t * bit (Free t) * P t)) (tuples k)
+      ≡⟨ total-scale (β k) _ (tuples k) ⟩
+    β k * Z k ∎
     where
     open N.≤-Reasoning
     regroup : ∀ x y z u → x * y * z * u ≡ y * z * (x * u)
     regroup = solve-∀
 
-  iterate : ∀ k → k ≤ L → Z k ≤ b ^ k * Z 0
+  iterate : ∀ k → k ≤ L → Z k ≤ prod k β * Z 0
   iterate zero _ = N.≤-reflexive (sym (N.+-identityʳ (Z 0)))
   iterate (suc k) le = N.≤-trans (step k le)
-    (N.≤-trans (N.*-monoʳ-≤ b (iterate k (N.≤-trans (N.n≤1+n k) le))) (N.≤-reflexive (sym (N.*-assoc b (b ^ k) (Z 0)))))
+    (N.≤-trans (N.*-monoʳ-≤ (β k) (iterate k (N.≤-trans (N.n≤1+n k) le))) (N.≤-reflexive (sym (N.*-assoc (β k) (prod k β) (Z 0)))))
 
   Z0 : Z 0 ≤ mass (λ _ → 1)
   Z0 with Free []
@@ -201,7 +211,7 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
       shape = solve-∀
 
   -- Markov: T^L · μ(N and X ≥ T) ≤ b^L · μ(Ω).
-  seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ b ^ L * mass (λ _ → 1)
+  seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ prod L β * mass (λ _ → 1)
   seed-free T = begin
     T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω)))
       ≡⟨ sym (total-scale (T ^ L) _ outcomes) ⟩
@@ -211,9 +221,9 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
       ≤⟨ moment ⟩
     Z L
       ≤⟨ iterate L N.≤-refl ⟩
-    b ^ L * Z 0
-      ≤⟨ N.*-monoʳ-≤ (b ^ L) Z0 ⟩
-    b ^ L * mass (λ _ → 1) ∎
+    prod L β * Z 0
+      ≤⟨ N.*-monoʳ-≤ (prod L β) Z0 ⟩
+    prod L β * mass (λ _ → 1) ∎
     where
     open N.≤-Reasoning
     markov : ∀ ω → T ^ L * (μ ω * bit (N ω ∧ (T ≤ᵇ X ω))) ≤ μ ω * (bit (N ω) * X ω ^ L)
@@ -228,3 +238,20 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
       T′ = Data.Bool.Base.T
       swap : ∀ x m → x * (m * 1) ≡ m * (x * 1)
       swap = solve-∀
+
+-- Constant factor b: the seed-free bound T^L·μ(X ≥ T, no seed) ≤ b^L·μ(Ω).
+module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
+  (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (local : ∀ t → Free t ≡ true → length t < L →
+     total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))) where
+
+  open Levels Free N L (λ _ → b) shrink sound local public using (Z; step; moment)
+
+  private
+    prod-const : ∀ k → prod k (λ _ → b) ≡ b ^ k
+    prod-const zero = refl
+    prod-const (suc k) = cong (b *_) (prod-const k)
+
+  seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ b ^ L * mass (λ _ → 1)
+  seed-free T = subst (λ z → _ ≤ z * mass (λ _ → 1)) (prod-const L) (Levels.seed-free Free N L (λ _ → b) shrink sound local T)
