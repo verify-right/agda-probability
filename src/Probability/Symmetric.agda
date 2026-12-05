@@ -182,6 +182,19 @@ module Ring (R : RawRing 0ℓ 0ℓ) where
       ≐-trans (signed ts ⊖ (A ⊗ B)) (signed ts ⊕ (A ⊗ B)) (unsigned ts ⊕ (A ⊗ B))
         (⊖≐⊕ (signed ts) (⊗-symmetricʳ A s)) (combine-cong _⊞_ (signed ts) (unsigned ts) (A ⊗ B) (A ⊗ B) (signs-vanish ts ss) (λ _ → refl))
 
+    -- The same when every left factor is symmetric. 2025/1562 Theorem 5.4
+    -- (ML-KEM heuristic noise): B symmetric makes each ⟨B, B ⊕ D_cu⟩ term
+    -- symmetric, so the law of coefficient i is the same for all i even
+    -- though D_cu is not symmetric. Theorem 5.2 (FrodoKEM,
+    -- ⟨X, X⟩ⁿ ⊖ ⟨X, X⟩ⁿ ⊕ X) is `signs-vanish` with X symmetric: no field
+    -- is needed, so the ⊖ there can also be removed.
+    signs-vanishˡ : ∀ ts → All (λ t → Symmetric (proj₁ (proj₂ t))) ts → signed ts ≐ unsigned ts
+    signs-vanishˡ [] [] g = refl
+    signs-vanishˡ ((plus , A , B) ∷ ts) (s ∷ ss) = combine-cong _⊞_ (signed ts) (unsigned ts) (A ⊗ B) (A ⊗ B) (signs-vanishˡ ts ss) (λ _ → refl)
+    signs-vanishˡ ((minus , A , B) ∷ ts) (s ∷ ss) =
+      ≐-trans (signed ts ⊖ (A ⊗ B)) (signed ts ⊕ (A ⊗ B)) (unsigned ts ⊕ (A ⊗ B))
+        (⊖≐⊕ (signed ts) (⊗-symmetricˡ B s)) (combine-cong _⊞_ (signed ts) (unsigned ts) (A ⊗ B) (A ⊗ B) (signs-vanishˡ ts ss) (λ _ → refl))
+
 ------------------------------------------------------------------------
 -- "Good" (symmetric with Pr[0] < 1) is not preserved without a field.
 
