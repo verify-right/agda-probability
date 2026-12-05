@@ -10,6 +10,7 @@
 --   of the N^(nf) sequences, i.e. with probability ≤ n·(ρ/N)^f;
 -- * `bernoulli`: ρ^f·(ρ + f·δ) ≤ ρ·(ρ + δ)^f (Bernoulli's inequality,
 --   integer form);
+-- * `certify`: a numeric check c·n·ρ^f ≤ N^f bounds failure by 1/c;
 -- * `vanishing`: if ρ < N, then for every b some fuel makes the
 --   exhaustion probability at most 1/b, with the fuel given explicitly.
 module Probability.RejectionBounds where
@@ -166,22 +167,28 @@ module Worst (N ρ : ℕ) (ρ≤N : ρ ≤ N) where
     re′ : ∀ n r Q P → r * P * Q + Q * (n * r * P) ≡ (1 + n) * r * (Q * P)
     re′ = solve-∀
 
-  -- If ρ < N, then for every b the fuel n·f makes failure at most 1/b.
-  vanishing : ∀ δ → ρ + δ ≡ N → 1 ≤ δ → ∀ b n → Σ ℕ λ f → b * worst (n * f) n ≤ N ^ (n * f)
-  vanishing δ eq 1≤δ b n with geometric-small ρ δ (b * n) 1≤δ
-  ... | f , small = f , *-cancelʳ-≤ (b * worst (n * f) n) (N ^ (n * f)) (N ^ f) {{nz}} (begin
-    b * worst (n * f) n * N ^ f       ≡⟨ *-assoc b _ _ ⟩
-    b * (worst (n * f) n * N ^ f)     ≤⟨ *-monoʳ-≤ b (block f n) ⟩
-    b * (n * ρ ^ f * N ^ (n * f))     ≡⟨ re b n (ρ ^ f) (N ^ (n * f)) ⟩
-    b * n * ρ ^ f * N ^ (n * f)       ≤⟨ *-monoˡ-≤ (N ^ (n * f)) (subst (λ x → b * n * ρ ^ f ≤ x ^ f) eq small) ⟩
+  -- Certificate: if c·n·ρ^f ≤ N^f, then failure of n values with fuel n·f
+  -- has probability at most 1/c.
+  certify : ∀ c n f .{{_ : NonZero N}} → c * n * ρ ^ f ≤ N ^ f → c * worst (n * f) n ≤ N ^ (n * f)
+  certify c n f small = *-cancelʳ-≤ (c * worst (n * f) n) (N ^ (n * f)) (N ^ f) {{nz}} (begin
+    c * worst (n * f) n * N ^ f       ≡⟨ *-assoc c _ _ ⟩
+    c * (worst (n * f) n * N ^ f)     ≤⟨ *-monoʳ-≤ c (block f n) ⟩
+    c * (n * ρ ^ f * N ^ (n * f))     ≡⟨ re c n (ρ ^ f) (N ^ (n * f)) ⟩
+    c * n * ρ ^ f * N ^ (n * f)       ≤⟨ *-monoˡ-≤ (N ^ (n * f)) small ⟩
     N ^ f * N ^ (n * f)               ≡⟨ *-comm (N ^ f) _ ⟩
     N ^ (n * f) * N ^ f               ∎)
     where
     open ≤-Reasoning
-    re : ∀ b n r P → b * (n * r * P) ≡ b * n * r * P
+    re : ∀ c n r P → c * (n * r * P) ≡ c * n * r * P
     re = solve-∀
     nz : NonZero (N ^ f)
-    nz = >-nonZero (m^n>0 N {{>-nonZero (subst (0 <_) eq (≤-trans 1≤δ (m≤n+m δ ρ)))}} f)
+    nz = >-nonZero (m^n>0 N f)
+
+  -- If ρ < N, then for every b the fuel n·f makes failure at most 1/b.
+  vanishing : ∀ δ → ρ + δ ≡ N → 1 ≤ δ → ∀ b n → Σ ℕ λ f → b * worst (n * f) n ≤ N ^ (n * f)
+  vanishing δ eq 1≤δ b n with geometric-small ρ δ (b * n) 1≤δ
+  ... | f , small = f , certify b n f {{>-nonZero (subst (0 <_) eq (≤-trans 1≤δ (m≤n+m δ ρ)))}}
+                          (subst (λ x → b * n * ρ ^ f ≤ x ^ f) eq small)
 
 ------------------------------------------------------------------------
 -- The sampler's exact exhaustion count is at most the worst-case count.
