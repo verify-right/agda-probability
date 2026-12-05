@@ -102,19 +102,20 @@ private
   ... | true | false = common≤weight (tail A) (tail v)
   ... | false | false = common≤weight (tail A) (tail v)
 
-  -- A count of vectors whose common would exceed their weight is zero.
-  impossible : ∀ {n} (A : Vector n) b j → b ℕ.< j → ∀ xs → count (Event A b j) xs ≡ 0
-  impossible A b j b<j = count-none (Event A b j) never
+-- A count of vectors whose common would exceed their weight is zero.
+impossible : ∀ {n} (A : Vector n) b j → b ℕ.< j → ∀ xs → count (Event A b j) xs ≡ 0
+impossible A b j b<j = count-none (Event A b j) never
+  where
+  never : ∀ v → Event A b j v ≡ false
+  never v with weight v ≡ᵇ b in wb | common A v ≡ᵇ j in oj
+  ... | false | _ = refl
+  ... | true | false = refl
+  ... | true | true = ⊥-elim (NP.<-irrefl refl (NP.≤-trans b<j (NP.≤-trans j≤w (NP.≤-reflexive w≡b))))
     where
-    never : ∀ v → Event A b j v ≡ false
-    never v with weight v ≡ᵇ b in wb | common A v ≡ᵇ j in oj
-    ... | false | _ = refl
-    ... | true | false = refl
-    ... | true | true = ⊥-elim (NP.<-irrefl refl (NP.≤-trans b<j (NP.≤-trans j≤w (NP.≤-reflexive w≡b))))
-      where
-      w≡b = NP.≡ᵇ⇒≡ (weight v) b (true⇒T wb)
-      j≤w = NP.≤-trans (NP.≤-reflexive (sym (NP.≡ᵇ⇒≡ (common A v) j (true⇒T oj)))) (common≤weight A v)
+    w≡b = NP.≡ᵇ⇒≡ (weight v) b (true⇒T wb)
+    j≤w = NP.≤-trans (NP.≤-reflexive (sym (NP.≡ᵇ⇒≡ (common A v) j (true⇒T oj)))) (common≤weight A v)
 
+private
   -- Splitting on the first coordinate of v.
   split : ∀ {n} (A : Vector (suc n)) b j →
     count (Event A b j) (vectors (suc n))
