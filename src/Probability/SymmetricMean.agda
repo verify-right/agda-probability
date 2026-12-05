@@ -18,6 +18,7 @@
 module Probability.SymmetricMean where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _^_; _≤_; z≤n; s≤s)
+open import Data.List.Base using ([]; _∷_)
 import Data.Nat.Properties as NP
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Sum.Base using (inj₁; inj₂)
@@ -183,3 +184,68 @@ esymm-le {suc (suc m)} x (suc k) = NP.*-cancelˡ-≤ o {{NP.m^n≢0 n (suc k)}} 
 private
   example : 3 ^ 2 * elementary {3} 2 (λ { zero → 1 ; (suc zero) → 2 ; (suc (suc zero)) → 3 }) ≡ 99
   example = refl
+
+------------------------------------------------------------------------
+-- Slice expectations of products (`fw-product`).
+--
+-- Σ_{|v| = w} Π_{i : vᵢ} xᵢ = e_w(x) (`slice-elementary`): the sum of a
+-- product over the weight-w vectors is the elementary symmetric
+-- polynomial. With `esymm-le`, for X uniform of weight w,
+--   m^w·Σ_{|v| = w} Π_{i∈v} xᵢ ≤ C(m, w)·(Σx)^w,
+-- i.e. E[Π_{i∈X} xᵢ] ≤ (mean x)^w (`fw-product`).
+
+open import Data.Bool.Base using (if_then_else_; true; false)
+open import Probability.FixedWeight as FW using (Vector; vectors; weight; tail; cons)
+open import Probability.ListTotals using (total-++; total-map; total-scale)
+
+prod : ∀ {m} → (Fin m → ℕ) → Vector m → ℕ
+prod {zero} x v = 1
+prod {suc m} x v = (if v zero then x zero else 1) * prod (λ j → x (suc j)) (tail v)
+
+slice : ∀ {m} → ℕ → (Fin m → ℕ) → ℕ
+slice {m} w x = FW.total (λ v → if weight v Data.Nat.Base.≡ᵇ w then prod x v else 0) (vectors m)
+  where import Data.Nat.Base
+
+slice-elementary : ∀ {m} w (x : Fin m → ℕ) → slice w x ≡ elementary w x
+slice-elementary {zero} zero x = refl
+slice-elementary {zero} (suc w) x = refl
+slice-elementary {suc m} w x =
+  trans (total-++ g (Data.List.Base.map (cons false) (vectors m)) (Data.List.Base.map (cons true) (vectors m)))
+    (trans (cong₂ _+_ (trans (total-map g (cons false) (vectors m)) (FW.total-cong off (vectors m)))
+                      (trans (total-map g (cons true) (vectors m)) (FW.total-cong on (vectors m))))
+      (step w))
+  where
+  import Data.List.Base
+  import Data.Nat.Base
+  open Data.Nat.Base using (_≡ᵇ_)
+  xs = λ j → x (suc j)
+  g = λ v → if weight v ≡ᵇ w then prod x v else 0
+  -- v ↦ cons false v keeps the weight and the product.
+  off : ∀ v → g (cons false v) ≡ (if weight v ≡ᵇ w then prod xs v else 0)
+  off v with weight v ≡ᵇ w
+  ... | true = NP.+-identityʳ (prod xs v)
+  ... | false = refl
+  on : ∀ v → g (cons true v) ≡ (if suc (weight v) ≡ᵇ w then x zero * prod xs v else 0)
+  on v = refl
+  step : ∀ w → FW.total (λ v → if weight v ≡ᵇ w then prod xs v else 0) (vectors m)
+             + FW.total (λ v → if suc (weight v) ≡ᵇ w then x zero * prod xs v else 0) (vectors m)
+             ≡ elementary w x
+  step zero = trans (cong₂ _+_ (slice-elementary zero xs) (FW.total-cong (λ _ → refl) (vectors m) ⟨ trans ⟩ zeros (vectors m))) refl
+    where
+    open import Function.Base using (_⟨_⟩_)
+    zeros : ∀ vs → FW.total (λ (v : Vector m) → 0) vs ≡ 0
+    zeros [] = refl
+    zeros (_ ∷ vs) = zeros vs
+  step (suc k) = cong₂ _+_ (slice-elementary (suc k) xs)
+    (trans (FW.total-cong (λ v → gate v) (vectors m))
+      (trans (total-scale (x zero) (λ v → if weight v ≡ᵇ k then prod xs v else 0) (vectors m))
+        (cong (x zero *_) (slice-elementary k xs))))
+    where
+    gate : ∀ v → (if weight v ≡ᵇ k then x zero * prod xs v else 0) ≡ x zero * (if weight v ≡ᵇ k then prod xs v else 0)
+    gate v with weight v ≡ᵇ k
+    ... | true = refl
+    ... | false = sym (NP.*-zeroʳ (x zero))
+
+fw-product : ∀ {m} w (x : Fin m → ℕ) → m ^ w * slice w x ≤ choose m w * sum x ^ w
+fw-product {m} w x = subst (λ z → m ^ w * z ≤ choose m w * sum x ^ w) (sym (slice-elementary w x)) (esymm-le x w)
+  where open import Relation.Binary.PropositionalEquality using (subst)
