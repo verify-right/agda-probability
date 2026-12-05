@@ -79,6 +79,16 @@ $$\prod_M\lfloor N/M\rfloor\cdot k!\;\le\;\#\{ws : \mathrm{sample}(ws)=S\}\;\le\
 
 Dividing by $N^k$ and comparing with the uniform probability $k!\,r!/(k+r)!$ bounds the ratio of probabilities by $\prod_M\lfloor N/M\rfloor M/N$ and $\prod_M(\lfloor N/M\rfloor+1)M/N$. Since $\lfloor N/M\rfloor M=N-(N\bmod M)$, these are $\tau_{\min}$ and $\tau_{\max}$ of the HQC v5.1 specification, Proposition 6.2.1. The example counts 40 of the 256 pairs of 4-bit words for $S=\{0,2\}\subset\{0,1,2,3\}$, against the bounds 40 and 60.
 
+## Rejection sampling with finite fuel
+
+[RejectionSampling.agda](src/Probability/RejectionSampling.agda) models a sampler that reads uniform independent draws $d\in\{0,\dots,N-1\}$, accepts $d$ when `acc d` holds, maps it to a position `res d` $<M$, and skips positions already chosen. It fills a support of weight $n$, then further supports in turn (HQC key generation fills $y$, then $x$, from one stream). With $F$ draws it returns the supports or runs out of fuel. The hypothesis `Fibred k` says every position has exactly $k$ accepted draws.
+- `hits`, `uniform`: every list of supports of the given weights is produced by the same number `outcomes` of draw sequences, so conditional on success the output is uniform. `equivariant`: the law is invariant under every permutation of positions.
+- `misses`: exactly `exhausted` sequences run out of fuel; `geometric`: for one value this is $\mathit{bad}^F$, the geometric retry law.
+
+[RejectionLaw.agda](src/Probability/RejectionLaw.agda) states the law of two supports: $\sum_{ws}g(\mathrm{output})=\mathit{outcomes}\cdot\sum_{|U|=n,|V|=m}g(U,V)$ (`average`). So, given success, $U$ and $V$ are independent and uniform on their slices. `transfer` gives $E_{\text{sampler}}[g]\le E_{\text{uniform}}[g]$ for $g\ge0$, counting exhaustion as $0$.
+
+[RejectionBounds.agda](src/Probability/RejectionBounds.agda) bounds exhaustion by a sampler that skips with the worst count $\rho$ (`exhausted≤worst`). $n$ values with $f$ draws each fail with probability at most $n(\rho/N)^f$ (`block`); `certify` turns a numeric check $cn\rho^f\le N^f$ into the bound $1/c$; `vanishing` gives, for every $b$, an explicit fuel with exhaustion probability at most $1/b$ when $\rho<N$ (via the integer Bernoulli inequality `bernoulli`). The rejection method is described in [Devroye, *Non-Uniform Random Variate Generation* (Springer 1986)](http://luc.devroye.org/rnbookindex.html), Section II.3. [RejectionSamplingExample.agda](src/Probability/RejectionSamplingExample.agda) checks the counts against enumeration for $N=5$, $M=2$.
+
 ## Joint weights, total probability and conditioning
 
 [Probability/Joint.agda](src/Probability/Joint.agda) works over any commutative semiring.
@@ -168,6 +178,14 @@ So for $v$ uniform among vectors of weight $b$, $\Pr[\lvert A\cap v\rvert=j]=\bi
 ## Matrices
 
 [Matrix/Base.agda](src/Matrix/Base.agda) represents an $m\times n$ matrix over a semiring as a function `Fin m → Fin n → Carrier`, with entrywise equality `_≋_`, the product `_·_`, the identity `I` (Kronecker delta by recursion on both indices) and the transpose. `·-assoc`, `·-identityˡ` and `·-identityʳ` are the monoid laws of the product; the proofs use the standard library's `∑-comm` and `*-distribˡ-sum`. [Matrix/Ring.agda](src/Matrix/Ring.agda) adds `sum-neg` for rings. Kernels are matrices, so the monad laws of `_>>=_` are these laws.
+
+## Verification
+
+```sh
+agda src/Everything.agda
+```
+
+checks every module.
 
 ## Design decisions
 
