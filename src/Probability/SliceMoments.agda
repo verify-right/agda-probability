@@ -98,3 +98,38 @@ inside {n} S w le = begin
 moment : ∀ {n} (S : Vector n) w → weight S ≤ w →
   count (Event S w (weight S)) (vectors n) * ff n (weight S) ≡ choose n w * ff w (weight S)
 moment {n} S w le = trans (cong (_* ff n (weight S)) (inside S w le)) (falling n w (weight S) le)
+
+------------------------------------------------------------------------
+-- Conditional inclusion on the slice.
+--
+-- For U ⊆ T with |U| = m ≤ |T| = m + s ≤ w and X uniform of weight w,
+--   Pr[T ⊆ X | U ⊆ X] = (w − m)_s/(n − m)_s                (`conditional`),
+-- cross-multiplied:
+--   #{|v| = w, T ⊆ v}·(n − m)_s = #{|v| = w, U ⊆ v}·(w − m)_s.
+-- This is the inclusion ratio used in the intersection transform: an edge
+-- meeting a forced seed U in r of its k points has conditional
+-- probability (w − m)_(k−r)/(n − m)_(k−r).
+
+conditional : ∀ {n} (U T : Vector n) w s → weight T ≡ weight U + s → weight T ≤ w →
+  count (Event T w (weight T)) (vectors n) * ff (n ∸ weight U) s
+    ≡ count (Event U w (weight U)) (vectors n) * ff (w ∸ weight U) s
+conditional {n} U T w s eq le = begin
+  count (Event T w (weight T)) (vectors n) * ff (n ∸ m) s
+    ≡⟨ cong (_* ff (n ∸ m) s) (inside T w le) ⟩
+  choose (n ∸ weight T) (w ∸ weight T) * ff (n ∸ m) s
+    ≡⟨ cong₂ (λ a b → choose a b * ff (n ∸ m) s) (shift n) (shift w) ⟩
+  choose ((n ∸ m) ∸ s) ((w ∸ m) ∸ s) * ff (n ∸ m) s
+    ≡⟨ falling (n ∸ m) (w ∸ m) s s≤w-m ⟩
+  choose (n ∸ m) (w ∸ m) * ff (w ∸ m) s
+    ≡⟨ cong (_* ff (w ∸ m) s) (sym (inside U w m≤w)) ⟩
+  count (Event U w m) (vectors n) * ff (w ∸ m) s ∎
+  where
+  open Relation.Binary.PropositionalEquality.≡-Reasoning
+  import Relation.Binary.PropositionalEquality
+  m = weight U
+  shift : ∀ x → x ∸ weight T ≡ (x ∸ m) ∸ s
+  shift x = trans (cong (x ∸_) eq) (sym (NP.∸-+-assoc x m s))
+  m≤w : m ≤ w
+  m≤w = NP.≤-trans (NP.≤-trans (NP.m≤m+n m s) (NP.≤-reflexive (sym eq))) le
+  s≤w-m : s ≤ w ∸ m
+  s≤w-m = NP.≤-trans (NP.≤-reflexive (sym (NP.m+n∸m≡n m s))) (NP.∸-monoˡ-≤ m (NP.≤-trans (NP.≤-reflexive (sym eq)) le))
