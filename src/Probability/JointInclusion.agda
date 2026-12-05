@@ -274,3 +274,103 @@ pattern-count {suc n} W P s k =
                    (trans (count-cong (λ v → cong (λ z → (suc (weight v) ≡ᵇ z) ∧ agree W′ P′ v) (NP.+-suc (weight P′) k′)) vs)
                      (pattern-count W′ P′ s k′)))
                  (NP.+-comm (choose (outside W′) (suc k′)) (choose (outside W′) k′))
+
+------------------------------------------------------------------------
+-- Points and two-point sets.
+
+open import Data.Fin.Base using (toℕ)
+import Data.Fin.Properties as FP
+open import Relation.Nullary.Decidable using (does)
+
+pt : ∀ {n} → Fin n → Vector n
+pt p i = does (i FP.≟ p)
+
+private
+  ind′ : Bool → ℕ
+  ind′ b = if b then 1 else 0
+
+  ∨-∧ : ∀ {n} (u v : Vector n) → weight (λ i → u i ∨ v i) + weight (λ i → u i ∧ v i) ≡ weight u + weight v
+  ∨-∧ {zero} u v = refl
+  ∨-∧ {suc n} u v with u zero | v zero | ∨-∧ (tail u) (tail v)
+  ... | true  | true  | ih = cong suc (trans (NP.+-suc _ _) (trans (cong suc ih) (sym (NP.+-suc _ _))))
+  ... | true  | false | ih = cong suc ih
+  ... | false | true  | ih = trans (cong suc ih) (sym (NP.+-suc _ _))
+  ... | false | false | ih = ih
+
+-- |A ∩ {p}| = [p ∈ A].
+common-pt : ∀ {n} (p : Fin n) (A : Vector n) → common (pt p) A ≡ ind′ (A p)
+common-pt {suc n} zero A with A zero
+... | true = cong suc (none (tail A))
+  where
+  none : ∀ {m} (B : Vector m) → weight (λ i → does (suc i FP.≟ zero {n = m}) ∧ B i) ≡ 0
+  none {zero} B = refl
+  none {suc m} B = none (tail B)
+... | false = none (tail A)
+  where
+  none : ∀ {m} (B : Vector m) → weight (λ i → does (suc i FP.≟ zero {n = m}) ∧ B i) ≡ 0
+  none {zero} B = refl
+  none {suc m} B = none (tail B)
+common-pt {suc n} (suc p) A = common-pt p (tail A)
+
+open import Relation.Binary.PropositionalEquality using (_≢_)
+open import Probability.FixedWeight using (weight-cong)
+
+private
+  weight-false : ∀ {n} (u : Vector n) → (∀ i → u i ≡ false) → weight u ≡ 0
+  weight-false {n} u z = trans (weight-cong z) (zero-w n)
+    where
+    zero-w : ∀ m → weight {m} (λ _ → false) ≡ 0
+    zero-w zero = refl
+    zero-w (suc m) = zero-w m
+
+  apart : ∀ {n} {p q : Fin n} → p ≢ q → ∀ i → (pt p i ∧ pt q i) ≡ false
+  apart {p = p} {q} p≢q i with i FP.≟ p | i FP.≟ q
+  ... | Relation.Nullary.Decidable.yes refl | Relation.Nullary.Decidable.yes refl = ⊥-elim (p≢q refl)
+  ... | Relation.Nullary.Decidable.yes _ | Relation.Nullary.Decidable.no _ = refl
+  ... | Relation.Nullary.Decidable.no _ | _ = refl
+
+-- |{p, q} ∩ A| = [p ∈ A] + [q ∈ A] for p ≠ q.
+common-two : ∀ {n} {p q : Fin n} → p ≢ q → ∀ A → common (pt p ∪ pt q) A ≡ ind′ (A p) + ind′ (A q)
+common-two {n} {p} {q} p≢q A = begin
+  common (pt p ∪ pt q) A
+    ≡⟨ weight-cong (λ i → distr (pt p i) (pt q i) (A i)) ⟩
+  weight (λ i → (pt p i ∧ A i) ∨ (pt q i ∧ A i))
+    ≡⟨ sym (NP.+-identityʳ _) ⟩
+  weight (λ i → (pt p i ∧ A i) ∨ (pt q i ∧ A i)) + 0
+    ≡⟨ cong (weight (λ i → (pt p i ∧ A i) ∨ (pt q i ∧ A i)) +_) (sym (weight-false _ (λ i → meet i))) ⟩
+  weight (λ i → (pt p i ∧ A i) ∨ (pt q i ∧ A i)) + weight (λ i → (pt p i ∧ A i) ∧ (pt q i ∧ A i))
+    ≡⟨ ∨-∧ (λ i → pt p i ∧ A i) (λ i → pt q i ∧ A i) ⟩
+  common (pt p) A + common (pt q) A
+    ≡⟨ cong₂ _+_ (common-pt p A) (common-pt q A) ⟩
+  ind′ (A p) + ind′ (A q) ∎
+  where
+  open Relation.Binary.PropositionalEquality.≡-Reasoning
+  import Relation.Binary.PropositionalEquality
+  distr : ∀ a b c → ((a ∨ b) ∧ c) ≡ ((a ∧ c) ∨ (b ∧ c))
+  distr true b true = refl
+  distr true true false = refl
+  distr true false false = refl
+  distr false b c = refl
+  meet : ∀ i → ((pt p i ∧ A i) ∧ (pt q i ∧ A i)) ≡ false
+  meet i with pt p i in e₁ | pt q i in e₂
+  ... | true | true = ⊥-elim (t≢f (trans (sym (cong₂ _∧_ e₁ e₂)) (apart p≢q i)))
+    where t≢f : true ≡ false → Data.Empty.⊥
+          t≢f ()
+          import Data.Empty
+  ... | true | false = BP.∧-zeroʳ _
+  ... | false | _ = refl
+
+-- |{p, q}| = 2 for p ≠ q.
+weight-two : ∀ {n} {p q : Fin n} → p ≢ q → weight (pt p ∪ pt q) ≡ 2
+weight-two {n} {p} {q} p≢q = trans (weight-cong (λ i → sym (BP.∧-identityʳ ((pt p ∪ pt q) i))))
+  (trans (common-two p≢q (λ _ → true)) refl)
+
+-- {p, q} ⊆ A at weight a, as a Boolean of the two coordinates.
+event-two : ∀ {n} {p q : Fin n} → p ≢ q → ∀ a A → Event (pt p ∪ pt q) a 2 A ≡ ((weight A ≡ᵇ a) ∧ (A p ∧ A q))
+event-two p≢q a A = cong ((weight A ≡ᵇ a) ∧_) (trans (cong (_≡ᵇ 2) (common-two p≢q A)) (both (A _) (A _)))
+  where
+  both : ∀ x y → ((ind′ x + ind′ y) ≡ᵇ 2) ≡ (x ∧ y)
+  both true true = refl
+  both true false = refl
+  both false true = refl
+  both false false = refl
