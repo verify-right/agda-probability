@@ -1,6 +1,6 @@
 {-# OPTIONS --safe --without-K #-}
 -- Every module of the library; checking this file is the full build.
-module Everything where
+module Probability.Everything where
 
 import Matrix.Base
 import Matrix.Ring
