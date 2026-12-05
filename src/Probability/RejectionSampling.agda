@@ -162,6 +162,29 @@ module Draws (N : ℕ) where
   ΣV-const (suc F) c = trans (sum-cong {N} {λ _ → ΣV F (λ _ → c)} {λ _ → N ^ F * c} (λ _ → ΣV-const F c)) (trans (sum-const {N} (N ^ F * c)) (sym (NP.*-assoc N (N ^ F) c)))
 
 ------------------------------------------------------------------------
+-- Counts.
+
+-- Exact counts, as functions of the parameters only.
+module Counts (N M k : ℕ) where
+
+  -- With i values present: good i draws give a new value, bad i do not.
+  good bad : ℕ → ℕ
+  good i = k * (M ∸ i)
+  bad i = N ∸ good i
+
+  outcomes : ℕ → ℕ → ℕ → List ℕ → ℕ
+  outcomes F i zero [] = N ^ F
+  outcomes F i zero (m ∷ ms) = outcomes F 0 m ms
+  outcomes zero i (suc n) ms = 0
+  outcomes (suc F) i (suc n) ms = bad i * outcomes F i (suc n) ms + suc n * k * outcomes F (suc i) n ms
+
+  exhausted : ℕ → ℕ → ℕ → List ℕ → ℕ
+  exhausted F i zero [] = 0
+  exhausted F i zero (m ∷ ms) = exhausted F 0 m ms
+  exhausted zero i (suc n) ms = 1
+  exhausted (suc F) i (suc n) ms = bad i * exhausted F i (suc n) ms + good i * exhausted F (suc i) n ms
+
+------------------------------------------------------------------------
 -- The sampler.
 
 module Sampler {N M : ℕ} (acc : Fin N → Bool) (res : Fin N → Fin M) where
@@ -222,30 +245,11 @@ module Sampler {N M : ℕ} (acc : Fin N → Bool) (res : Fin N → Fin M) where
   ... | true = mismatch F (insert (res d) used) n ms U Us z (cong (_∨ eqF (res d) z) uz) Uz ws
   ... | false = mismatch F used (suc n) ms U Us z uz Uz ws
 
-  module Counts (k : ℕ) where
-
-    -- Skipped draws while i values of the current support are present.
-    good bad : ℕ → ℕ
-    good i = k * (M ∸ i)
-    bad i = N ∸ good i
-
-    outcomes : ℕ → ℕ → ℕ → List ℕ → ℕ
-    outcomes F i zero [] = N ^ F
-    outcomes F i zero (m ∷ ms) = outcomes F 0 m ms
-    outcomes zero i (suc n) ms = 0
-    outcomes (suc F) i (suc n) ms = bad i * outcomes F i (suc n) ms + suc n * k * outcomes F (suc i) n ms
-
-    exhausted : ℕ → ℕ → ℕ → List ℕ → ℕ
-    exhausted F i zero [] = 0
-    exhausted F i zero (m ∷ ms) = exhausted F 0 m ms
-    exhausted zero i (suc n) ms = 1
-    exhausted (suc F) i (suc n) ms = bad i * exhausted F i (suc n) ms + good i * exhausted F (suc i) n ms
-
   Fibred : ℕ → Set
   Fibred k = ∀ (P : Vector M) → weight (λ d → acc d ∧ P (res d)) ≡ k * weight P
 
   module _ {k : ℕ} (fibred : Fibred k) where
-    open Counts k public
+    open Counts N M k public
 
     private
       split₂ : ∀ (p q : Vector N) a b →

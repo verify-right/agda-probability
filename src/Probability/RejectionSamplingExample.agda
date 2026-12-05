@@ -36,7 +36,7 @@ fibred P with P zero | P (suc zero)
 ... | false | true = refl
 ... | false | false = refl
 
-module C = Counts 2
+module C = Counts 5 2 2
 
 -- Supports {0} and {1}; three draws.
 first second both : Vector 2
