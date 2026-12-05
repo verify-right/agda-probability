@@ -182,7 +182,7 @@ So for $v$ uniform among vectors of weight $b$, $\Pr[\lvert A\cap v\rvert=j]=\bi
 ## Verification
 
 ```sh
-agda src/Everything.agda
+agda src/Probability/Everything.agda
 ```
 
 checks every module.
