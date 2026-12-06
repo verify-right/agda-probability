@@ -103,3 +103,4 @@ import Probability.HypergeometricSampling
 import Probability.OneTimePadSandwich
 import Probability.FiniteImageExample
 import Probability.TupleImageExample
+import Probability.WordEnumeration
