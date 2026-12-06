@@ -102,3 +102,4 @@ import Probability.HypergeometricExpectation
 import Probability.HypergeometricSampling
 import Probability.OneTimePadSandwich
 import Probability.FiniteImageExample
+import Probability.TupleImageExample

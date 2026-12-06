@@ -21,5 +21,12 @@ is the counting step used in Lemma 4 of [*HQC Beyond the BSC*](https://eprint.ia
 Instantiating the actual HQC component map and evaluating its input count
 are separate obligations.
 
+`Probability.TupleImages.Bound.image-bound` handles a common special case:
+each position in a finite input tuple has its own admissibility predicate.
+It factors the number of valid tuples into the product of the individual
+counts using `Probability.Finite.sum-product`, then applies the image bound.
+The [two-bit example](../src/Probability/TupleImageExample.agda) constrains
+the second input to zero and bounds the possible odd parity outputs.
+
 As an exercise, replace parity by the first bit. Which two output values
 occur, and what changes in the preimage proof?
