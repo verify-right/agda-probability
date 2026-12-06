@@ -197,6 +197,8 @@ checks every module.
 
 [Probability/Injective.agda](src/Probability/Injective.agda): the $q$-tuples over $\{0,\dots,N-1\}$ with distinct entries number $(N)_q=N(N-1)\cdots(N-q+1)$ (`injective-count`), so $q$ uniform values collide with probability $1-(N)_q/N^q$; a duplicate-free list of length $q$ leaves $N-q$ values outside it (`outside`).
 
+[Probability/Coverage.agda](src/Probability/Coverage.agda): for independent selections from populations $I_i$ with disclosed sets $A_i$, the selections disclosed in every coordinate number $\prod_i |A_i\cap I_i|$ (`all-disclosed`), i.e. $\Pr=\prod_i |A_i|/t_i$ (FIPS 205 FORS; Hülsing and Kudinov, ePrint 2022/346). Independence is the product structure of the sample space.
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
