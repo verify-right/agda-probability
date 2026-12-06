@@ -193,7 +193,7 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
-[Probability/Games.agda](src/Probability/Games.agda): if two games agree on all coins where `bad` fails, $\Pr[G_0]\le\Pr[G_1]+\Pr[\mathit{bad}]$ (`until-bad`, the fundamental lemma of game playing of Bellare and Rogaway, EUROCRYPT 2006). Chains of hops add their losses (`hops`).
+[Probability/Games.agda](src/Probability/Games.agda): if two games agree on all coins where `bad` fails, $\Pr[G_0]\le\Pr[G_1]+\Pr[\mathit{bad}]$ (`until-bad`, the fundamental lemma of game playing of Bellare and Rogaway, EUROCRYPT 2006). Chains of hops add their losses (`hops`). If success implies one of several opportunity events, $\Pr[\text{success}]\le\min(W,\sum_i\Pr[E_i])$ (`union-bound`, `trivial-bound`); PQSB `Strategy.search_bound` is the case of $Q+1$ opportunities with equal bounds.
 
 ## Provenance
 
