@@ -31,9 +31,27 @@ proves the count as `overlap-binomial-moment-n`, writing `w = k + r`. `overlap-b
 it fails, both sides vanish. The proof evaluates the existing overlap histogram,
 shifts away terms below `k`, applies the nested-subset identity, and sums by
 Vandermonde's convolution. The small example above is checked by computation.
-These are exact finite counting statements; normalization and asymptotic tail
-bounds are separate steps. Filmus, O'Donnell and Wu discuss the hypergeometric
-law and an inverse moment in [§2.3](https://arxiv.org/abs/1809.03546).
+These are exact finite counting statements; asymptotic tail bounds are separate.
+
+For the same example, the reciprocal moment is
+`(1 + 4·(1/2) + 1/3)/6 = 5/9`. More generally, suppose `a` positions
+are marked, `b` are unmarked and `r` positions are sampled. The weight of
+overlap `j` is `C(a,j) C(b,r−j)`. Multiplying its contribution to
+`E[1/(X+1)]` by `a+1` replaces `C(a,j)/(j+1)` by `C(a+1,j+1)`.
+Vandermonde's identity then gives
+
+```text
+C(b,r+1) + (a+1) C(a+b,r) E[1/(X+1)] = C(a+b+1,r+1).
+```
+
+[HypergeometricInverse.agda](../src/Probability/HypergeometricInverse.agda)
+proves this identity in rational arithmetic and its normalized form when the
+sampling shell has nonzero size. The denominators `j+1` are positive. The
+normalized sum uses the overlap histogram directly; relating it to a
+separately defined distribution remains a separate step. This is a histogram
+form of the equality in Filmus, O'Donnell and Wu,
+[Lemma 3](https://arxiv.org/abs/1809.03546); the paper also states an upper
+bound.
 
 **Exercise.** Compute `E[C(X, 2)]` for a uniform three-subset of six positions
 when three positions are marked. Check the answer by choosing the marked pair
