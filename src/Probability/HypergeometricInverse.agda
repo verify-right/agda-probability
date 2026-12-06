@@ -5,12 +5,12 @@
 module Probability.HypergeometricInverse where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_)
-open import Data.Rational.Base as Q using (ℚ; 0ℚ; 1ℚ; 1/_; _/_)
+open import Data.Rational.Base as Q using (ℚ; 0ℚ; 1ℚ; 1/_; _/_; _≤_)
 open import Data.Integer.Base using (+_)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-open import Probability.Rational using (ofℕ; ofℕ-suc-positive)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
+open import Probability.Rational using (ofℕ; ofℕ-suc-positive; ofℕ-nonneg)
 open import Probability.FixedWeight using (choose; absorption; upto)
 open import Probability.HypergeometricMoments using (inverse-numerator)
 
@@ -103,3 +103,13 @@ example = inverse-histogram 2 2 2
 
 example-sum : upTo (λ j → ofℕ (choose 2 j) Q.* reciprocal j Q.* ofℕ (choose 2 (2 ∸ j))) 2 ≡ + 10 / 3
 example-sum = refl
+
+-- Discarding the nonnegative excluded-shell term yields an upper bound.
+inverse-histogram-bound : ∀ a b r →
+  ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r ≤
+  ofℕ (choose (suc a + b) (suc r))
+inverse-histogram-bound a b r = subst (x ≤_) (inverse-histogram a b r)
+  (subst (_≤ ofℕ (choose b (suc r)) Q.+ x) (QP.+-identityˡ x)
+    (QP.+-monoˡ-≤ x (ofℕ-nonneg (choose b (suc r)))))
+  where
+  x = ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
