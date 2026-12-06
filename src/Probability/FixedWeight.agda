@@ -302,6 +302,51 @@ overlap-law {n} A b f = trans (by-common A b f (vectors n)) (upto-cong′ b (λ 
   ... | true = trans (count-cong (λ v → cong (λ c → (weight v ≡ᵇ c) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
                      (hypergeometric A j (b ℕ.∸ j))
 
+-- Every natural-valued function of the overlap can be summed against the
+-- exact hypergeometric histogram. Weights can encode factorial moments.
+weighted-overlap : ∀ {n} (A : Vector n) b (f : ℕ → ℕ) →
+  total (λ v → if weight v ≡ᵇ b then f (common A v) else 0) (vectors n) ≡
+  upto (λ j → f j * (choose (weight A) j * choose (zeros A) (b ℕ.∸ j))) b
+weighted-overlap {n} A b f = trans (total-cong point (vectors n))
+  (trans (total-upto (λ j v → if Event A b j v then f j else 0) b (vectors n))
+    (upto-cong-b b (λ j j≤b → trans (count-scale (Event A b j) (f j) (vectors n))
+      (cong (f j *_) (trans (count-cong (λ v → cong (λ z → (weight v ≡ᵇ z) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
+        (hypergeometric A j (b ℕ.∸ j)))))))
+  where
+  upto-cong-b : ∀ k {g h : ℕ → ℕ} → (∀ j → j ℕ.≤ k → g j ≡ h j) → upto g k ≡ upto h k
+  upto-cong-b zero eq = eq 0 ℕ.z≤n
+  upto-cong-b (suc k) eq = cong₂ _+_ (upto-cong-b k (λ j le → eq j (NP.m≤n⇒m≤1+n le))) (eq (suc k) NP.≤-refl)
+
+  count-scale : ∀ {B : Set} (p : B → Bool) c xs →
+    total (λ x → if p x then c else 0) xs ≡ c * count p xs
+  count-scale p c [] = sym (NP.*-zeroʳ c)
+  count-scale p c (x ∷ xs) with p x
+  ... | false = count-scale p c xs
+  ... | true = trans (cong (c +_) (count-scale p c xs)) (sym (NP.*-suc c (count p xs)))
+
+  scale-upto : ∀ c k (g : ℕ → ℕ) → upto (λ j → c * g j) k ≡ c * upto g k
+  scale-upto c zero g = refl
+  scale-upto c (suc k) g = trans (cong (_+ c * g (suc k)) (scale-upto c k g)) (sym (NP.*-distribˡ-+ c (upto g k) (g (suc k))))
+
+  point : ∀ v → (if weight v ≡ᵇ b then f (common A v) else 0) ≡
+    upto (λ j → if Event A b j v then f j else 0) b
+  point v with weight v ≡ᵇ b in wb
+  ... | false = sym (zero-terms b)
+    where
+    zero-terms : ∀ k → upto (λ j → if false then f j else 0) k ≡ 0
+    zero-terms zero = refl
+    zero-terms (suc k) = trans (NP.+-identityʳ _) (zero-terms k)
+  ... | true = sym (trans (upto-cong-b b (λ j _ → convert j))
+      (trans (scale-upto (f (common A v)) b (λ j → indicator (true ∧ (common A v ≡ᵇ j))))
+        (trans (cong (f (common A v) *_) (select (λ _ → true) (common A v) b
+          (NP.≤-trans (common≤weight A v) (NP.≤-reflexive (NP.≡ᵇ⇒≡ _ _ (true⇒T wb))))))
+          (NP.*-identityʳ (f (common A v))))))
+    where
+    convert : ∀ j → (if common A v ≡ᵇ j then f j else 0) ≡ f (common A v) * indicator (true ∧ (common A v ≡ᵇ j))
+    convert j with common A v ≡ᵇ j in eq
+    ... | false = sym (NP.*-zeroʳ (f (common A v)))
+    ... | true = trans (cong f (sym (NP.≡ᵇ⇒≡ _ _ (true⇒T eq)))) (sym (NP.*-identityʳ (f (common A v))))
+
 -- Intersection parity: the number of v with |v| = b and |A ∧ v| odd is
 -- Σ_{j ≤ b, j odd} C(|A|, j)·C(zeros A, b − j).
 odd-overlap : ∀ {n} (A : Vector n) b →
