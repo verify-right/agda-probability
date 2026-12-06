@@ -13,9 +13,9 @@
 -- trees and independent indices per tree, coverage in all trees has
 -- probability (1 − (1 − 1/t)^q)^k, the FORS term of the SPHINCS+ bound
 -- (Bernstein et al., "The SPHINCS+ signature framework", CCS 2019;
--- Hülsing and Kudinov, ePrint 2022/346). That k-tree product is the same
--- statement as `all-tuples` over per-tree outcomes; the reindexing of
--- q digests in [t]^k into k per-tree sequences is not formalized here.
+-- Hülsing and Kudinov, ePrint 2022/346); `all-covered` proves it over
+-- per-tree outcomes. The transposition of q digests in [t]^k into k
+-- per-tree sequences is a bijection not formalized here.
 -- Uniform digests are an idealization of the hash function.
 module Probability.Occupancy where
 
@@ -104,3 +104,73 @@ uncovered t q = trans (total-cong (λ ℓ → avoid t ℓ q) (allFin t)) (trans 
 private
   example : total (λ ℓ → count (all (λ y → not (does (y ≟ ℓ)))) (tuples 2 (allFin 4))) (allFin 4) ≡ 36
   example = refl
+
+-- k trees, per-tree outcomes. One tree's outcome is a pair (target leaf ℓ,
+-- q earlier indices s); it is covered when ℓ ∈ s. Among the t·t^q pairs,
+-- t·t^q − t·(t−1)^q are covered (`covered`), and among k-tuples of
+-- per-tree outcomes, all k trees are covered in (t·t^q − t·(t−1)^q)^k
+-- (`all-covered`), i.e. probability (1 − (1 − 1/t)^q)^k.
+module _ (t q : ℕ) where
+  open import Data.Product.Base using (_×_; _,_)
+  open import Data.List.Base using (length)
+
+  Outcome = Fin t × List (Fin t)
+
+  outcomes : List Outcome
+  outcomes = concatMap (λ ℓ → map (ℓ ,_) (tuples q (allFin t))) (allFin t)
+
+  hit : Outcome → Bool
+  hit (ℓ , s) = not (all (λ y → not (does (y ≟ ℓ))) s)
+
+  private
+    yes : ∀ {A : Set} → A → Bool
+    yes _ = true
+
+    count-not : ∀ {A : Set} (p : A → Bool) xs → count p xs + count (λ x → not (p x)) xs ≡ count yes xs
+    count-not p [] = refl
+    count-not p (x ∷ xs) with p x
+    ... | true = cong suc (count-not p xs)
+    ... | false = trans (NP.+-suc (count p xs) _) (cong suc (count-not p xs))
+
+    not-not : ∀ b → not (not b) ≡ b
+    not-not true = refl
+    not-not false = refl
+
+    all-yes : ∀ {A : Set} (s : List A) → all yes s ≡ true
+    all-yes [] = refl
+    all-yes (x ∷ s) = all-yes s
+
+    constant : ∀ {A : Set} c (xs : List A) → total (λ _ → c) xs ≡ count yes xs * c
+    constant c [] = refl
+    constant c (x ∷ xs) = cong (c +_) (constant c xs)
+
+    fin′ : ∀ {n} (f : Fin n → Fin t) → count yes (tabulate f) ≡ n
+    fin′ {zero} f = refl
+    fin′ {suc n} f = cong suc (fin′ (λ i → f (suc i)))
+
+    fin : count yes (allFin t) ≡ t
+    fin = fin′ (λ i → i)
+
+    misses : count (λ o → not (hit o)) outcomes ≡ t * (t ∸ 1) ^ q
+    misses = trans (count-concatMap _ _ (allFin t))
+      (trans (total-cong (λ ℓ → trans (count-map _ (ℓ ,_) (tuples q (allFin t)))
+                                  (count-cong (λ s → not-not _) (tuples q (allFin t)))) (allFin t))
+             (uncovered t q))
+
+    size : count yes outcomes ≡ t * t ^ q
+    size = trans (count-concatMap _ _ (allFin t))
+      (trans (total-cong (λ ℓ → trans (count-map yes (ℓ ,_) (tuples q (allFin t)))
+                                  (trans (sym (count-cong all-yes (tuples q (allFin t)))) (all-tuples yes q (allFin t)))) (allFin t))
+      (trans (constant (count yes (allFin t) ^ q) (allFin t)) (cong₂ (λ a b → a * b ^ q) fin fin)))
+
+  covered : count hit outcomes ≡ t * t ^ q ∸ t * (t ∸ 1) ^ q
+  covered = trans (sym (NP.m+n∸n≡m (count hit outcomes) (count (λ o → not (hit o)) outcomes)))
+    (cong₂ _∸_ (trans (count-not hit outcomes) size) misses)
+
+  all-covered : ∀ k → count (all hit) (tuples k outcomes) ≡ (t * t ^ q ∸ t * (t ∸ 1) ^ q) ^ k
+  all-covered k = trans (all-tuples hit k outcomes) (cong (_^ k) covered)
+
+-- t = 2, q = 1, k = 2: per tree 2·2 − 2·1 = 2 of 4 covered; both trees 4 of 16.
+private
+  example-k : count (all (hit 2 1)) (tuples 2 (outcomes 2 1)) ≡ 4
+  example-k = refl
