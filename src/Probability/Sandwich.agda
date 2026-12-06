@@ -49,3 +49,11 @@ feature-bounds {u = u} {v} nv h lo₁ lo₂ hi₁ hi₂ lower upper same-lo same
     (λ i → sum (λ k → hi₁ k i)) (λ j → sum (λ k → lo₂ k j))
     (λ j → sum (λ k → hi₂ k j)) lower upper
     (feature-sum u v lo₁ lo₂ same-lo) (feature-sum u v hi₁ hi₂ same-hi)
+
+-- A shared pushforward law gives equal expectations for every observation
+-- of that marginal, even when the underlying sample spaces differ.
+marginal-feature : ∀ {m n d} (u : Weights n) (v : Weights m)
+  (p : Fin n → Fin d) (q : Fin m → Fin d) (f : Fin d → Carrier) →
+  map p u ≈ʷ map q v → E u (λ i → f (p i)) ≈ E v (λ j → f (q j))
+marginal-feature u v p q f same =
+  trans (sym (E-map p u f)) (trans (E-cong same (λ _ → refl)) (E-map q v f))
