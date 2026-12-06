@@ -1,0 +1,53 @@
+{-# OPTIONS --safe --without-K #-}
+-- Expected work of repeated independent trials, without series.
+--
+-- A trial succeeds in s of N equally likely cases and fails in f = N − s.
+-- Up to n trials are run, stopping at the first success; each run trial
+-- costs c. Over the N^n equally likely outcome sequences, trial t + 1 is
+-- run in f^t·N^(n−1−t) of them, so the total cost is c·geo(n) with
+--   geo(n) = Σ_{t < n} f^t N^(n−1−t)   (`geo`).
+-- Truncated geometric identity (`geometric`):
+--   s·geo(n) + f^n = N^n,
+-- i.e. θ·Σ_{t<n}(1 − θ)^t = 1 − (1 − θ)^n with θ = s/N. Hence
+-- (`work-bound`) s·c·geo(n) ≤ c·N^n: the expected cost of at most n
+-- trials is at most c/θ, and all n trials fail in f^n of N^n cases
+-- (exhaustion probability (1 − θ)^n). This replaces the infinite sum
+-- `expectedWork A S = ∑' t, (1 − S)^t·A` of PQSB `Work.expectedWork_eq`
+-- (pqsb-lean/PQSB/Work.lean) by its finite truncations, which are all
+-- that a terminating algorithm needs.
+module Probability.Work where
+
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _^_; _≤_)
+import Data.Nat.Properties as NP
+open import Data.Nat.Tactic.RingSolver using (solve-∀)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
+
+-- Σ_{t < n} f^t N^(n−1−t).
+geo : ℕ → ℕ → ℕ → ℕ
+geo f N zero = 0
+geo f N (suc n) = N ^ n + f * geo f N n
+
+geometric : ∀ s f n → s * geo f (s + f) n + f ^ n ≡ (s + f) ^ n
+geometric s f zero = cong (_+ 1) (NP.*-zeroʳ s)
+geometric s f (suc n) = trans (re s f (geo f (s + f) n) ((s + f) ^ n) (f ^ n))
+  (cong (λ u → s * (s + f) ^ n + f * u) (geometric s f n) |> λ e → trans e (re₂ s f ((s + f) ^ n)))
+  where
+  _|>_ : ∀ {A B : Set} → A → (A → B) → B
+  a |> h = h a
+  re : ∀ s f g P F → s * (P + f * g) + f * F ≡ s * P + f * (s * g + F)
+  re = solve-∀
+  re₂ : ∀ s f P → s * P + f * P ≡ (s + f) * P
+  re₂ = solve-∀
+
+work-bound : ∀ s f c n → s * (c * geo f (s + f) n) ≤ c * (s + f) ^ n
+work-bound s f c n = NP.≤-trans (NP.≤-reflexive (re s c (geo f (s + f) n)))
+  (NP.*-monoʳ-≤ c (NP.≤-trans (NP.m≤m+n (s * geo f (s + f) n) (f ^ n)) (NP.≤-reflexive (geometric s f n))))
+  where
+  re : ∀ s c g → s * (c * g) ≡ c * (s * g)
+  re = solve-∀
+
+-- θ = 1/4 (s = 1, f = 3), n = 3: geo = 16 + 12 + 9 = 37, and
+-- 1·37 + 27 = 64 = 4³; the expected number of trials is 37/16 ≤ 4.
+private
+  example : geo 3 4 3 ≡ 37
+  example = refl

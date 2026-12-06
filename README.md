@@ -193,6 +193,8 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
+[Probability/Work.agda](src/Probability/Work.agda): for trials succeeding in $s$ of $N=s+f$ cases, run until the first success but at most $n$ times, `geometric` proves $s\sum_{t<n}f^tN^{n-1-t}+f^n=N^n$, the integer form of $\theta\sum_{t<n}(1-\theta)^t=1-(1-\theta)^n$. Hence the expected cost of at most $n$ trials of cost $c$ is at most $c/\theta$ (`work-bound`), and all $n$ trials fail with probability $(1-\theta)^n$. Finite truncations replace the infinite sum of `PQSB.expectedWork_eq` (PQSB, `pqsb-lean/PQSB/Work.lean`).
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
