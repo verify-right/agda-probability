@@ -95,3 +95,5 @@ import Probability.IncidenceBound
 import Probability.SubsetSelection
 
 import Probability.IncidenceSelection
+
+import Probability.HypergeometricInverse
