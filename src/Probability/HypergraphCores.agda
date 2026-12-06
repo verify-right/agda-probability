@@ -2,9 +2,9 @@
 -- Finite hypergraph core representatives by support-union equality.
 module Probability.HypergraphCores where
 
-open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _^_; _*_)
+open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _≤ᵇ_; _^_; _*_)
 import Data.Nat.Properties as N
-open import Data.Bool.Base using (Bool; true; not; _∧_; _∨_)
+open import Data.Bool.Base using (Bool; true; false; not; _∧_; _∨_)
 import Data.Bool.Properties as B
 open import Data.Fin.Base using (zero; suc)
 open import Data.List.Base using (List; []; _∷_; map; length)
@@ -20,7 +20,7 @@ import Data.List.Relation.Unary.Unique.Setoid.Properties as UniqueProperties
 import Relation.Binary.PropositionalEquality as Equality
 open import Relation.Nullary using (Dec)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-open import Probability.FixedWeight using (Vector; tail; weight)
+open import Probability.FixedWeight using (Vector; tail; weight; weight-cong)
 import Probability.JointInclusion as J
 import Probability.SeedMoment as S
 import Data.List.Membership.Propositional
@@ -103,6 +103,30 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
         (λ eq → cong p eq) (map support Representatives.representatives) support-vectors-distinct
         (AllProperties.map⁺ all-p))
 
+    -- If all edges have size at most d, retained supports have size ≤ L·d.
+    support-bounded-count : ∀ d → (∀ e → weight (Vtx e) ≤ d) →
+      length Representatives.representatives ≤
+        Probability.FixedWeight.count (λ v → weight (lookup v) ≤ᵇ (L * d))
+          (F.Finite.elements (F.vectors≡ F.bool n))
+    support-bounded-count d edge-bound = support-filter-count
+      (λ v → weight (lookup v) ≤ᵇ (L * d))
+      (All.map {P = λ t → length t ≤ L}
+        {Q = λ t → (weight (lookup (support t)) ≤ᵇ (L * d)) ≡ true}
+        (λ {t} → bounded {t}) retained-lengths)
+      where
+      retained-lengths : All (λ t → length t ≤ L) Representatives.representatives
+      retained-lengths = AllProperties.deduplicate⁺ _≈?_ (EB.cores-length L)
+      edges-bounded : ∀ t → All (λ e → weight (Vtx e) ≤ d) t
+      edges-bounded [] = All.[]
+      edges-bounded (e ∷ t) = edge-bound e All.∷ edges-bounded t
+      truth : ∀ {b} → Data.Bool.Base.T b → b ≡ true
+      truth {true} _ = refl
+      truth {false} ()
+      bounded : ∀ {t} → length t ≤ L → (weight (lookup (support t)) ≤ᵇ (L * d)) ≡ true
+      bounded {t} len = truth (N.≤⇒≤ᵇ (N.≤-trans
+        (N.≤-reflexive (weight-cong (V.lookup∘tabulate (J.⋃ (map Vtx t)))))
+        (N.≤-trans (union-weight-bound d t (edges-bounded t)) (N.*-monoˡ-≤ d len))))
+
     -- Each retained union is a different Boolean vector of length n.
     support-count : length Representatives.representatives ≤ 2 ^ n
     support-count = N.≤-trans
@@ -127,3 +151,5 @@ module Example where
   module C = H.Bound listed 1 1
   two-distinct-supports : length C.Representatives.representatives ≡ 2
   two-distinct-supports = refl
+  bounded-example : length C.Representatives.representatives ≤ 2
+  bounded-example = C.support-bounded-count 1 (λ _ → N.≤-refl)

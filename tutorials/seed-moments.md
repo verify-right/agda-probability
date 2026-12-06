@@ -55,3 +55,8 @@ If each edge in a tuple has at most `d` vertices,
 `HypergraphCores.Core.union-weight-bound` bounds its support union by
 `length tuple · d`. It reuses the union/intersection identity exposed as
 `JointInclusion.weight-union-intersection`.
+`Core.Bound.support-bounded-count` combines these results: when every edge
+has at most `d` vertices, it bounds the number of retained unions by the
+number of Boolean vectors of weight at most `L · d`. The one-vertex example
+checks a bound of two. Expressing that vector count as a binomial sum is a
+separate identity.
