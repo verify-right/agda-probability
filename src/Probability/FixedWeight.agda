@@ -228,6 +228,19 @@ upto : (ℕ → ℕ) → ℕ → ℕ
 upto g zero = g 0
 upto g (suc b) = upto g b + g (suc b)
 
+-- Shift an inclusive sum past an initial block of zero terms.
+upto-suc-shift : ∀ (f : ℕ → ℕ) n → upto f (suc n) ≡ f 0 + upto (λ j → f (suc j)) n
+upto-suc-shift f zero = refl
+upto-suc-shift f (suc n) = trans (cong (_+ f (suc (suc n))) (upto-suc-shift f n))
+  (NP.+-assoc (f 0) (upto (λ j → f (suc j)) n) (f (suc (suc n))))
+
+upto-shift-zero : ∀ (f : ℕ → ℕ) k r → (∀ j → j ℕ.< k → f j ≡ 0) →
+  upto f (k + r) ≡ upto (λ j → f (k + j)) r
+upto-shift-zero f zero r zeroes = refl
+upto-shift-zero f (suc k) r zeroes = trans (upto-suc-shift f (k + r))
+  (trans (cong (λ z → z + upto (λ j → f (suc j)) (k + r)) (zeroes 0 (ℕ.s≤s ℕ.z≤n)))
+    (upto-shift-zero (λ j → f (suc j)) k r (λ j lt → zeroes (suc j) (ℕ.s≤s lt))))
+
 total-+ : ∀ {A : Set} (g h : A → ℕ) xs → total (λ x → g x + h x) xs ≡ total g xs + total h xs
 total-+ g h [] = refl
 total-+ g h (x ∷ xs) = trans (cong ((g x + h x) +_) (total-+ g h xs)) (swap (g x) (h x) (total g xs) (total h xs))
