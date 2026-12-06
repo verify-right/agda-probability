@@ -213,6 +213,7 @@ checks every module.
 
 [Probability/LazySampling.agda](src/Probability/LazySampling.agda): a lazily sampled random oracle, answering fresh queries from a table $H$ and repeated ones from its record, returns the same output as the eager oracle $H$ on every adaptive strategy, provided the record agrees with $H$ (`lazy≡eager`). Averaging over uniform $H$ gives equal output laws (lazy sampling, Bellare and Rogaway, EUROCRYPT 2006).
 [Probability/Work.agda](src/Probability/Work.agda): for trials succeeding in $s$ of $N=s+f$ cases, run until the first success but at most $n$ times, `geometric` proves $s\sum_{t<n}f^tN^{n-1-t}+f^n=N^n$, the integer form of $\theta\sum_{t<n}(1-\theta)^t=1-(1-\theta)^n$. Hence the expected cost of at most $n$ trials of cost $c$ is at most $c/\theta$ (`work-bound`), and all $n$ trials fail with probability $(1-\theta)^n$. Finite truncations replace the infinite sum of `PQSB.expectedWork_eq` (PQSB, `pqsb-lean/PQSB/Work.lean`).
+[Probability/Multiset.agda](src/Probability/Multiset.agda): lists with equal multiplicities have equal totals (`reorder`, `reorder-count`), so sums are invariant under any reordering. Corollaries: reindexing along a map (`reorder-map`), two enumerations of a type (`enumeration`), and transport along a bijection between enumerated types (`bijection`), the finite counterpart of Mathlib's `Finset.sum_bij`.
 
 ## Provenance
 

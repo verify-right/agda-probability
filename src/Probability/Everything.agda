@@ -43,6 +43,8 @@ import Probability.Majorant
 import Probability.ListTotals
 import Probability.MixedEnergyExample
 import Probability.Occupancy
+import Probability.Multiset
+import Probability.MultisetExample
 import Probability.Order
 import Probability.PairOverlap
 import Probability.Parity
