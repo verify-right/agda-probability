@@ -39,6 +39,8 @@ noise is zero, or when success fails and noise is one. `conditional` rewrites
 the two joint masses as conditional probabilities times their conditioning
 masses. It requires both conditioning masses to be nonzero and does not
 require independence. This is the finite algebra behind equation (3) of the
-paper; applying it to a particular decoder still requires proving that the
-decoder's output has the modeled form. The checked example uses perfectly
+paper. `estimated-error` instantiates it for the error obtained by XORing
+the received bit with any decoded bit: decoder failure and the original
+channel error determine that estimate. Evaluating the conditional terms for
+a particular decoder remains separate. The checked example uses perfectly
 anticorrelated bits to show that the identity does not rely on independence.
