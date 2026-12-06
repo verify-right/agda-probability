@@ -1,0 +1,22 @@
+# Parity after fixing a sampled coordinate
+
+Choose a weight-two binary word of length four, conditioned on its first
+coordinate being one. The other one can occupy any of three positions.
+Suppose the first coordinate and two of the remaining positions belong to a
+mask. The mask overlap is odd only when the other one is outside the mask,
+so this happens in one of the three conditioned words. The remaining
+three-coordinate overlap is odd in the other two cases.
+
+`Probability.ConditionalParity.forced-present-odd` proves this parity flip
+for any mask on the remaining coordinates. `forced-present-total` counts
+the conditioning event as `C(n,r)`, where `r` ones remain among `n`
+coordinates. `forced-histogram` expresses the odd numerator as that shell
+count minus the existing odd-overlap histogram. Thus, when `r ≤ n`, dividing
+by the positive shell size gives the corresponding conditional probability.
+The checked example has numerator 1 and denominator 3.
+
+This is a finite counting step related to Appendix A.1 of
+[*HQC Beyond the BSC*](https://eprint.iacr.org/2025/648). It fixes the first
+coordinate and assumes the mask contains it. It does not assume independence
+between the remaining coordinates or prove the paper's decoder-error
+probabilities.
