@@ -9,6 +9,7 @@ open import Data.Fin.Base using (Fin; toℕ)
 import Data.Fin.Properties as FP
 open import Data.Rational.Base as Q using (ℚ; 1/_; nonNegative)
 import Data.Rational.Properties as QP
+open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
 open import Probability.FixedWeight using (Vector; weight; zeros; vectors; count; Event; choose; upto; overlap-count; overlap-vandermonde)
 open import Probability.Rational using (ofℕ; ofℕ-nonneg; Distribution; weights; E; sum; sum-cong-≋; *-distribˡ-sum)
@@ -56,6 +57,16 @@ module Sample {n : ℕ} (A : Vector n) (r : ℕ) (valid : r ≤ n) where
   distribution = record { weights = mass; nonneg = nonnegative; normalized = norm }
     where
     norm = trans (sum-cong-≋ {suc r} (λ j → QP.*-identityʳ (mass j))) normalized-sum
+
+  -- Every rational function of the overlap can use the same normalized histogram.
+  expectation : ∀ (f : ℕ → ℚ) → E (weights distribution) (λ j → f (toℕ j)) ≡
+    inverse Q.* upTo (λ j → ofℕ (raw j) Q.* f j) r
+  expectation f = trans (sum-cong-≋ {suc r} (λ j → rearrange inverse (ofℕ (raw (toℕ j))) (f (toℕ j))))
+    (trans (sym (*-distribˡ-sum {suc r} inverse (λ j → ofℕ (raw (toℕ j)) Q.* f (toℕ j))))
+      (cong (inverse Q.*_) (fin-sum r (λ j → ofℕ (raw j) Q.* f j))))
+    where
+    rearrange : ∀ a b c → (a Q.* b) Q.* c ≡ a Q.* (b Q.* c)
+    rearrange = solve-∀
 
   inverse-bound : E (weights distribution) (λ j → reciprocal (toℕ j)) Q.≤
     ofℕ (suc n) Q.* reciprocal r Q.* reciprocal (weight A)
