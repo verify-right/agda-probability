@@ -31,7 +31,10 @@ parity-flip and conditioning-count proofs reuse the general tail law.
 coordinate to the first position with a transposition, using invariance of
 word counts under coordinate permutations. It gives the same explicit
 histogram for any selected coordinate in the mask. Its four-position
-example forces the second coordinate and checks numerator 2.
+example forces the second coordinate and checks numerator 2 and conditioning
+count 3. `forced-any-total` proves the denominator for every coordinate;
+`forced-any-partition` relates it to the numerator and complementary tail
+count without division.
 
 `FilteredParity.partition` gives a separate, exact partition for a filtered
 bit modeled as `success XOR noise`: it is one either when success holds and
