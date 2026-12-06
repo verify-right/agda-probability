@@ -11,6 +11,7 @@ import Probability.CauchySchwarz
 import Probability.Characters
 import Probability.Colours
 import Probability.Conditional
+import Probability.ConditionalList
 import Probability.CoreDeletion
 import Probability.CoreDeletionExample
 import Probability.Counting

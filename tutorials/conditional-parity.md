@@ -61,3 +61,7 @@ proves `Pr[A | B] · |B| = |A ∩ B|` when `Pr[B]` is nonzero. The ambient
 space size cancels, so the identity applies directly once an enumeration
 connects the event counts to the word counts above. A four-outcome example
 computes `Pr[A | B] = 1/3`.
+`ConditionalList.given-count` applies this identity to an explicitly
+listed, nonempty sample space. List occurrences are equiprobable, so a
+repeated entry is counted repeatedly; a duplicate-free enumeration gives
+the uniform law on its elements.
