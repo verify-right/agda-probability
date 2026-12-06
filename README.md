@@ -197,6 +197,8 @@ checks every module.
 
 [Probability/RandomOracle.agda](src/Probability/RandomOracle.agda) bounds adaptive search against a lazily sampled random function. A strategy is a finite decision tree of queries ending in an output label; a fresh query draws its answer uniformly from a list `ys`, a repeated query returns the stored answer. If every label accepts at most $a$ answers, the tapes on which some fresh queried or output label accepts number at most $(\mathrm{depth}+1)\,a\,|ys|^e$ out of $|ys|^{e+1}$ (`search-bound`): probability at most $(Q+1)a/|ys|$ for $Q$ queries. This is the lazy-sampling form of `PQSB.Strategy.search_bound` (PQSB, `pqsb-lean/PQSB/Search.lean`); it is a classical random-oracle statement. [RandomOracleExample.agda](src/Probability/RandomOracleExample.agda): 37 of 64 tapes, bound 48.
 
+[Probability/LazySampling.agda](src/Probability/LazySampling.agda): a lazily sampled random oracle, answering fresh queries from a table $H$ and repeated ones from its record, returns the same output as the eager oracle $H$ on every adaptive strategy, provided the record agrees with $H$ (`lazy≡eager`). Averaging over uniform $H$ gives equal output laws (lazy sampling, Bellare and Rogaway, EUROCRYPT 2006).
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
