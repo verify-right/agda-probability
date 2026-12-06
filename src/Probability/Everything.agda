@@ -45,6 +45,7 @@ import Probability.RejectionLaw
 import Probability.RejectionSampling
 import Probability.RejectionSamplingExample
 import Probability.SamplerTransfer
+import Probability.Simulation
 import Probability.SeedMoment
 import Probability.Shells
 import Probability.ShiftEnumerator

@@ -1,0 +1,81 @@
+{-# OPTIONS --safe --without-K #-}
+-- Multiplicative transfer of event bounds between finite laws.
+--
+-- Laws are weight functions on a common list of outcomes, with total
+-- weights D (real) and R (reference). If every outcome satisfies
+--   real x · R ≤ c · ref x · D            (pointwise domination),
+-- then every event E satisfies Pr_real(E) ≤ c · Pr_ref(E), stated without
+-- division as Pr real E · R ≤ c · Pr ref E · D (`transfer-mult`). Factors
+-- compose: domination by c₁ then c₂ gives c₁c₂ (`compose`). This is the
+-- distribution-transfer step of simulation arguments, e.g. the Γ-loss of
+-- a first-hit slot search in PQSB (`SimSubset.realProb_le`,
+-- pqsb-lean/PQSB/Simulate.lean); `SamplerTransfer` is the special case of
+-- sampler laws.
+module Probability.Simulation where
+
+open import Data.Bool.Base using (Bool; true; false)
+open import Data.Nat.Base using (ℕ; _+_; _*_; _≤_)
+import Data.Nat.Properties as NP
+open import Data.Nat.Tactic.RingSolver using (solve-∀)
+open import Data.List.Base using (List; []; _∷_)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans)
+open import Probability.FixedWeight using (total; total-cong)
+open import Probability.Finite using (total-mono; total-scaleʳ)
+
+[_] : Bool → ℕ
+[ true ] = 1
+[ false ] = 0
+
+module _ {X : Set} (xs : List X) where
+  Pr : (X → ℕ) → (X → Bool) → ℕ
+  Pr w E = total (λ x → w x * [ E x ]) xs
+
+  transfer-mult : ∀ (real ref : X → ℕ) c D R → (∀ x → real x * R ≤ c * ref x * D) →
+    ∀ E → Pr real E * R ≤ c * Pr ref E * D
+  transfer-mult real ref c D R dom E =
+    NP.≤-trans (NP.≤-reflexive (sym (total-scaleʳ R (λ x → real x * [ E x ]) xs)))
+    (NP.≤-trans (total-mono point xs)
+    (NP.≤-reflexive (trans (total-scaleʳ (c * D) (λ x → ref x * [ E x ]) xs) (re₂ (Pr ref E) c D))))
+    where
+    re₁ : ∀ r e R → r * e * R ≡ r * R * e
+    re₁ = solve-∀
+    re₂ : ∀ p c D → p * (c * D) ≡ c * p * D
+    re₂ = solve-∀
+    re₃ : ∀ c f D e → c * f * D * e ≡ f * e * (c * D)
+    re₃ = solve-∀
+    point : ∀ x → real x * [ E x ] * R ≤ ref x * [ E x ] * (c * D)
+    point x = NP.≤-trans (NP.≤-reflexive (re₁ (real x) [ E x ] R))
+      (NP.≤-trans (NP.*-monoˡ-≤ [ E x ] (dom x)) (NP.≤-reflexive (re₃ c (ref x) D [ E x ])))
+
+-- Domination factors multiply.
+compose : ∀ {X : Set} (a b d : X → ℕ) c₁ c₂ A B D →
+  (∀ x → a x * B ≤ c₁ * b x * A) → (∀ x → b x * D ≤ c₂ * d x * B) →
+  ∀ x → a x * D * B ≤ c₁ * c₂ * d x * A * B
+compose a b d c₁ c₂ A B D h₁ h₂ x =
+  NP.≤-trans (NP.≤-reflexive (re₁ (a x) D B))
+  (NP.≤-trans (NP.*-monoˡ-≤ D (h₁ x))
+  (NP.≤-trans (NP.≤-reflexive (re₂ c₁ (b x) A D))
+  (NP.≤-trans (NP.*-monoʳ-≤ (c₁ * A) (h₂ x))
+  (NP.≤-reflexive (re₃ c₁ c₂ (d x) A B)))))
+  where
+  re₁ : ∀ a D B → a * D * B ≡ a * B * D
+  re₁ = solve-∀
+  re₂ : ∀ c b A D → c * b * A * D ≡ c * A * (b * D)
+  re₂ = solve-∀
+  re₃ : ∀ c₁ c₂ d A B → c₁ * A * (c₂ * d * B) ≡ c₁ * c₂ * d * A * B
+  re₃ = solve-∀
+
+-- Real law (3, 1) vs uniform reference (1, 1) on two outcomes, D = 4, R = 2:
+-- 3·2 ≤ 3·1·4 and 1·2 ≤ 3·1·4, so every event loses at most a factor 3.
+private
+  open import Data.Nat.Base using (zero; suc; z≤n; s≤s; _≡ᵇ_)
+  open import Data.List.Base using (upTo)
+  real ref : ℕ → ℕ
+  real zero = 3
+  real (suc _) = 1
+  ref _ = 1
+  dom : ∀ x → real x * 2 ≤ 3 * ref x * 4
+  dom zero = NP.≤-trans (NP.n≤1+n 6) (NP.≤-trans (NP.n≤1+n 7) (NP.m≤m+n 8 4))
+  dom (suc x) = NP.m≤m+n 2 10
+  example : Pr (upTo 2) real (_≡ᵇ 0) * 2 ≤ 3 * Pr (upTo 2) ref (_≡ᵇ 0) * 4
+  example = transfer-mult (upTo 2) real ref 3 4 2 dom (_≡ᵇ 0)
