@@ -27,6 +27,7 @@ import Probability.FloydSupport
 import Probability.Generating
 import Probability.HypergraphMoment
 import Probability.Joint
+import Probability.Injective
 import Probability.JointInclusion
 import Probability.Krawtchouk
 import Probability.Lemire
