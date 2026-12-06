@@ -410,6 +410,9 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
   open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-concatMap⁺; ∈-++⁺ˡ; ∈-++⁺ʳ)
   open import Data.List.Relation.Unary.Any using (here)
   import Data.List.Relation.Unary.Any.Properties as Any
+  import Data.List.Relation.Unary.Any as AnyList
+  import Data.List.Membership.Propositional.Properties as Membership
+  open import Data.Product.Base using (Σ; _×_; _,_)
   open import Data.Unit.Base using (tt)
 
   cores : ℕ → List (List E)
@@ -511,6 +514,27 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
     ... | true = s≤s z≤n
     ... | false = point ts ω
 
+  -- Equal containment events yield equal bad-core events.
+  bad-cong : ∀ t u → (∀ ω → In t ω ≡ In u ω) → ∀ ω → bad t ω ≡ bad u ω
+  bad-cong t u same ω = cong₂ _∧_ (cong not (good-core-cong b t u same)) (same ω)
+
+  -- A representative for each tuple gives a covering family automatically.
+  event-cover : ∀ reps →
+    (∀ t → t ∈ cores L → Σ (List E) (λ u → (u ∈ reps) × (∀ ω → In t ω ≡ In u ω))) →
+    ∀ ω → any (λ t → bad t ω) (cores L) ≡ true → any (λ t → bad t ω) reps ≡ true
+  event-cover reps choose ω hit = consume t member (Any.lookup-result hit-any)
+    where
+    hit-any = Any.any⁻ (λ z → bad z ω) (cores L) (subst Data.Bool.Base.T (sym hit) tt)
+    t = AnyList.lookup hit-any
+    member = Membership.∈-lookup (AnyList.index hit-any)
+    truth : ∀ {v} → Data.Bool.Base.T v → v ≡ true
+    truth {true} _ = refl
+    truth {false} ()
+    consume : ∀ t → t ∈ cores L → Data.Bool.Base.T (bad t ω) → any (λ z → bad z ω) reps ≡ true
+    consume t member hit-t with choose t member
+    ... | u , member-u , same = truth (Any.any⁺ (λ z → bad z ω)
+      (lose member-u (subst Data.Bool.Base.T (bad-cong t u same ω) hit-t)))
+
   -- Representatives need only cover the union of bad-core events.
   representative-bound : ∀ reps →
     (∀ ω → any (λ t → bad t ω) (cores L) ≡ true → any (λ t → bad t ω) reps ≡ true) →
@@ -536,6 +560,12 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
       T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) reps + b ^ L * mass (λ _ → 1)
   representative-tail-bound reps cover T = N.≤-trans (tail-bound T)
     (N.+-monoˡ-≤ (b ^ L * mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) (representative-bound reps cover)))
+
+  support-representative-tail-bound : ∀ reps →
+    (∀ t → t ∈ cores L → Σ (List E) (λ u → (u ∈ reps) × (∀ ω → In t ω ≡ In u ω))) →
+    ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+      T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) reps + b ^ L * mass (λ _ → 1)
+  support-representative-tail-bound reps choose = representative-tail-bound reps (event-cover reps choose)
 
   explicit-tail-bound : ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
     T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) (cores L) + b ^ L * mass (λ _ → 1)

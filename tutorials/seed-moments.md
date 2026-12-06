@@ -19,3 +19,7 @@ bad-core events cover those of the original tuples. It bounds the tail using
 the sum over that list, so a proved duplicate-free cover can improve the
 bound. The coverage hypothesis is explicit; merely removing tuples without
 proving coverage is insufficient.
+`support-representative-tail-bound` derives that coverage when each original
+core has a listed representative with the same containment event. For
+hypergraph edges, equal support unions imply this hypothesis; selecting and
+counting those unions is a separate finite-combinatorial construction.
