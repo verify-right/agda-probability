@@ -50,3 +50,39 @@ adjacent (suc z) (suc o) f up = combine (suc z) (suc o) _ _ (shell z (suc (suc o
   (adjacent z (suc o) (λ xs → f (false ∷ xs)) (λ pre → up (false ∷ pre)))
   (adjacent (suc z) o (λ xs → f (true ∷ xs)) (λ pre → up (true ∷ pre)))
   (mono (suc z) (suc o) (up []))
+
+-- The common edge count converts the incidence inequality to a comparison
+-- of shell averages without division.
+size : ℕ → ℕ → ℕ
+size z o = shell z o (λ _ → 1)
+
+private
+  open import Relation.Binary.PropositionalEquality using (refl; cong; cong₂; trans)
+
+  complement : ∀ z o → size z o ≡ size o z
+  complement zero zero = refl
+  complement (suc z) zero = complement z zero
+  complement zero (suc o) = complement zero o
+  complement (suc z) (suc o) = trans (cong₂ _+_ (complement z (suc o)) (complement (suc z) o)) (N.+-comm (size (suc o) z) (size o (suc z)))
+
+edges : ∀ z o → suc z * size (suc z) o ≡ suc o * size z (suc o)
+edges z o = N.≤-antisym (adjacent z o (λ _ → 1) (λ _ _ → N.≤-refl))
+  (subst₂ _≤_ (cong (suc o *_) (complement (suc o) z)) (cong (suc z *_) (complement o (suc z)))
+    (adjacent o z (λ _ → 1) (λ _ _ → N.≤-refl)))
+
+average-monotone : ∀ z o f → Increasing f →
+  shell (suc z) o f * size z (suc o) ≤ shell z (suc o) f * size (suc z) o
+average-monotone z o f up = N.*-cancelʳ-≤ _ _ q
+  (subst₂ _≤_ left (move q b u) (N.*-monoˡ-≤ u (adjacent z o f up)))
+  where
+  p = suc z
+  q = suc o
+  a = shell (suc z) o f
+  b = shell z (suc o) f
+  u = size (suc z) o
+  v = size z (suc o)
+  move : ∀ p a u → p * a * u ≡ a * u * p
+  move = solve-∀
+  swap : ∀ p a u → p * a * u ≡ a * (p * u)
+  swap = solve-∀
+  left = trans (swap p a u) (trans (cong (a *_) (edges z o)) (trans (sym (swap q a v)) (move q a v)))
