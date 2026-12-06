@@ -66,3 +66,60 @@ balanced : ∀ {n} (u a : Vector n) w → weight a ≡ w →
 balanced u a w aw bw = N.+-cancelʳ-≡ w (weight u) (2 * common u a)
   (trans (sym (trans (xor-weight u a) (cong (weight u +_) aw)))
     (trans (cong (_+ 2 * common u a) bw) (N.+-comm w (2 * common u a))))
+
+open import Probability.OverlapWitness using (select)
+open import Data.Product.Base using (Σ; _×_; _,_)
+open import Data.Nat.Base using (_≤_)
+open import Relation.Binary.PropositionalEquality using (subst)
+
+-- A difference of weight 2j is attainable by two weight-(j+k) words
+-- precisely when k common positions fit outside the difference support.
+realize : ∀ {n} (u : Vector n) j k → weight u ≡ 2 * j → k ≤ zeros u →
+  Σ (Vector n) (λ a → weight a ≡ j + k × weight (λ i → u i xor a i) ≡ j + k)
+realize u j k even room with select u j k inside room
+  where
+  twice : ∀ j → 2 * j ≡ j + j
+  twice j = cong (j +_) (N.*-identityˡ j)
+  inside : j ≤ weight u
+  inside = subst (j ≤_) (sym even) (subst (j ≤_) (sym (twice j)) (N.m≤m+n j j))
+... | a , aw , ac = a , aw , N.+-cancelʳ-≡ (2 * j) _ _ result
+  where
+  result : weight (λ i → u i xor a i) + 2 * j ≡ (j + k) + 2 * j
+  result = trans (cong (weight (λ i → u i xor a i) +_) (sym (cong (2 *_) ac)))
+    (trans (xor-weight u a) (trans (cong₂ _+_ even aw) (N.+-comm (2 * j) (j + k))))
+
+open import Probability.FixedWeight using (tail)
+open import Data.Bool.Base using (not)
+import Data.Fin.Base as F
+open import Data.Nat.Base using (zero; z≤n; s≤s)
+
+private
+  split-weight : ∀ {n} (u a : Vector n) → common u a + common (λ i → not (u i)) a ≡ weight a
+  split-weight {zero} u a = refl
+  split-weight {suc n} u a with u F.zero | a F.zero
+  ... | true | true = cong suc (split-weight (tail u) (tail a))
+  ... | true | false = split-weight (tail u) (tail a)
+  ... | false | true = trans (N.+-suc _ _) (cong suc (split-weight (tail u) (tail a)))
+  ... | false | false = split-weight (tail u) (tail a)
+
+  outside-bound : ∀ {n} (u a : Vector n) → common (λ i → not (u i)) a ≤ zeros u
+  outside-bound {zero} u a = z≤n
+  outside-bound {suc n} u a with u F.zero | a F.zero
+  ... | true | true = outside-bound (tail u) (tail a)
+  ... | true | false = outside-bound (tail u) (tail a)
+  ... | false | true = s≤s (outside-bound (tail u) (tail a))
+  ... | false | false = N.m≤n⇒m≤1+n (outside-bound (tail u) (tail a))
+
+Realizable : ∀ {n} → Vector n → ℕ → Set
+Realizable {n} u w = Σ (Vector n) (λ a → weight a ≡ w × weight (λ i → u i xor a i) ≡ w)
+
+Admissible : ∀ {n} → Vector n → ℕ → Set
+Admissible u w = Σ ℕ (λ j → Σ ℕ (λ k → weight u ≡ 2 * j × w ≡ j + k × k ≤ zeros u))
+
+necessary : ∀ {n} (u : Vector n) w → Realizable u w → Admissible u w
+necessary u w (a , aw , bw) = common u a , common (λ i → not (u i)) a ,
+  balanced u a w aw bw , trans (sym aw) (sym (split-weight u a)) , outside-bound u a
+
+sufficient : ∀ {n} (u : Vector n) w → Admissible u w → Realizable u w
+sufficient u w (j , k , even , total , room) with realize u j k even room
+... | a , aw , bw = a , trans aw (sym total) , trans bw (sym total)
