@@ -193,7 +193,7 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
-[Probability/FirstFailure.agda](src/Probability/FirstFailure.agda) proves, for any finite law, $\Pr[\forall i\,(A_i\lor B_i)]\le\Pr[\forall i\,A_i]+\sum_i\Pr[A_0\land\dots\land A_{i-1}\land B_i]$ (`first-failure`): on the left event either all $A_i$ hold or there is a first $i$ with $A_i$ false, and then $B_i$ holds. The $i$-th term is $\Pr[B_i]$ under the weights restricted to the prefix (`chain`). This is the decomposition behind `PQSB.shared_bound` (PQSB, `pqsb-lean/PQSB/Shared.lean`); no independence is assumed.
+[Probability/Occupancy.agda](src/Probability/Occupancy.agda): among $r$-tuples over a list, those with every entry in an event number $\mathrm{count}^r$ (`all-tuples`). For FORS trees of $t$ leaves, $q$ uniform indices avoid a fixed leaf in $(t-1)^q$ cases (`avoid`), and $\sum_\ell\#\{s:\ell\notin s\}=t(t-1)^q$ (`uncovered`): a fresh uniform leaf is covered with probability $1-(1-1/t)^q$. The product over $k$ independent trees, $(1-(1-1/t)^q)^k$, is the FORS term of SPHINCS+ (Bernstein et al., CCS 2019; Hülsing and Kudinov, ePrint 2022/346); the reindexing of digests into per-tree sequences is not formalized. Uniform digests idealize the hash function.
 
 ## Provenance
 

@@ -37,6 +37,7 @@ import Probability.Lemire
 import Probability.Majorant
 import Probability.ListTotals
 import Probability.MixedEnergyExample
+import Probability.Occupancy
 import Probability.Order
 import Probability.PairOverlap
 import Probability.Parity
