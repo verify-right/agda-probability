@@ -56,6 +56,16 @@ The histogram identity is a form of the equality in Filmus, O'Donnell and Wu,
 [Lemma 3](https://arxiv.org/abs/1809.03546); the paper also states an upper
 bound.
 
+[HypergeometricSampling.agda](../src/Probability/HypergeometricSampling.agda)
+constructs the distribution from the fixed-weight words themselves. Its
+weight at `j` is the number of sampled words with overlap `j`, divided by
+`C(n,r)`. The assumption `r ≤ n` makes the denominator positive. The
+overlap counts sum to `C(n,r)` by Vandermonde's identity, so these weights
+form a probability distribution. `Sample.inverse-bound` applies the
+reciprocal-moment bound to this distribution. The checked four-position
+example computes the three probabilities and the expectation above directly
+from the word counts.
+
 **Exercise.** Compute `E[C(X, 2)]` for a uniform three-subset of six positions
 when three positions are marked. Check the answer by choosing the marked pair
 first.
