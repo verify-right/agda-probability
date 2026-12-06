@@ -17,6 +17,7 @@ import Probability.Distance
 import Probability.Dominance
 import Probability.DominanceSum
 import Probability.Examples
+import Probability.FactorialInversion
 import Probability.FactorialMoments
 import Probability.FailureCount
 import Probability.Finite
@@ -30,6 +31,7 @@ import Probability.Joint
 import Probability.JointInclusion
 import Probability.Krawtchouk
 import Probability.Lemire
+import Probability.Majorant
 import Probability.ListTotals
 import Probability.MixedEnergyExample
 import Probability.Order
