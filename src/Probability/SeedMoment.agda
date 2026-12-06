@@ -395,3 +395,23 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
   tail-bound T = N.≤-trans (N.*-monoʳ-≤ (T ^ L) (tail-split T))
     (N.≤-trans (N.≤-reflexive (N.*-distribˡ-+ (T ^ L) _ _))
       (N.+-monoʳ-≤ (T ^ L * mass (λ ω → bit (not (safe ω)))) (Result.threshold T)))
+
+  -- A finite union is at most the sum of its event masses, even when
+  -- the listed cores repeat or their events overlap.
+  bad-union-bound : mass (λ ω → bit (not (safe ω))) ≤
+    total (λ t → mass (λ ω → bit (bad t ω))) (cores L)
+  bad-union-bound = N.≤-trans (N.≤-reflexive (total-cong (λ ω → cong (λ z → μ ω * bit z) (B.not-involutive (any (λ t → bad t ω) (cores L)))) outcomes))
+    (N.≤-trans (total-mono (λ ω → N.*-monoʳ-≤ (μ ω) (point (cores L) ω)) outcomes)
+    (N.≤-trans (N.≤-reflexive (total-cong (λ ω → sym (total-scale (μ ω) (λ t → bit (bad t ω)) (cores L))) outcomes))
+      (N.≤-reflexive (total-swap (λ ω t → μ ω * bit (bad t ω)) outcomes (cores L)))))
+    where
+    point : ∀ ts ω → bit (any (λ t → bad t ω) ts) ≤ total (λ t → bit (bad t ω)) ts
+    point [] ω = z≤n
+    point (t ∷ ts) ω with bad t ω
+    ... | true = s≤s z≤n
+    ... | false = point ts ω
+
+  explicit-tail-bound : ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+    T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) (cores L) + b ^ L * mass (λ _ → 1)
+  explicit-tail-bound T = N.≤-trans (tail-bound T)
+    (N.+-monoˡ-≤ (b ^ L * mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) bad-union-bound))
