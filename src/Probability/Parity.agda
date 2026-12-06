@@ -37,3 +37,17 @@ piling-up {n} {m} w v X Y = trans (sum-cong-≋ {n} (λ i → sum-cong-≋ {m} (
 sign-indicator : ∀ b → sign b ≈ 1# - (indicator b + indicator b)
 sign-indicator false = sym (trans (+-congˡ (-‿cong (+-identityʳ 0#))) (trans (+-congˡ RP.-0#≈0#) (+-identityʳ 1#)))
 sign-indicator true = sym (trans (+-congˡ (sym (AG.⁻¹-∙-comm 1# 1#))) (trans (sym (+-assoc _ _ _)) (trans (+-congʳ (-‿inverseʳ 1#)) (+-identityˡ _))))
+
+-- The bias and twice the event mass partition the total weight.
+-- For total weight one this is the usual bias = 1 - 2 Pr[X] identity.
+bias : ∀ {n} (w : Weights n) (X : Fin n → Bool) →
+  E w (λ i → sign (X i)) + (Pr w X + Pr w X) ≈ total w
+bias {n} w X = trans
+  (+-cong refl (sym (E-+ w (λ i → indicator (X i)) (λ i → indicator (X i)))))
+  (trans (sym (E-+ w (λ i → sign (X i)) (λ i → indicator (X i) + indicator (X i)) ))
+    (E-cong {n} (λ i → refl) (λ i → local (X i))))
+  where
+  local : ∀ b → sign b + (indicator b + indicator b) ≈ 1#
+  local false = trans (+-cong refl (+-identityˡ 0#)) (+-identityʳ 1#)
+  local true = trans (sym (+-assoc (- 1#) 1# 1#))
+    (trans (+-cong (-‿inverseˡ 1#) refl) (+-identityˡ 1#))
