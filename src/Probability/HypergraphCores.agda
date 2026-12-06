@@ -4,11 +4,13 @@ module Probability.HypergraphCores where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _^_)
 import Data.Nat.Properties as N
-open import Data.Bool.Base using (Bool; not; _∧_; _∨_)
+open import Data.Bool.Base using (Bool; true; not; _∧_; _∨_)
 import Data.Bool.Properties as B
 open import Data.Fin.Base using (zero; suc)
 open import Data.List.Base using (List; []; _∷_; map; length)
 import Data.List.Properties as ListProperties
+open import Data.List.Relation.Unary.All using (All)
+import Data.List.Relation.Unary.All.Properties as AllProperties
 open import Data.Vec.Base using (Vec; tabulate; lookup)
 import Data.Vec.Properties as V
 open import Relation.Binary.Bundles using (DecSetoid)
@@ -77,6 +79,18 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
     support-vectors-distinct : Unique.Unique (Equality.setoid (Vec Bool n)) (map support Representatives.representatives)
     support-vectors-distinct = UniqueProperties.map⁺ (DecSetoid.setoid support-setoid)
       (Equality.setoid (Vec Bool n)) (λ eq → eq) distinct-supports
+    -- A property of every representative bounds their number by the
+    -- number of matching vectors in the finite support universe.
+    support-filter-count : ∀ (p : Vec Bool n → Bool) →
+      All (λ t → p (support t) ≡ true) Representatives.representatives →
+      length Representatives.representatives ≤
+        Probability.FixedWeight.count p (F.Finite.elements (F.vectors≡ F.bool n))
+    support-filter-count p all-p = N.≤-trans
+      (N.≤-reflexive (sym (ListProperties.length-map support Representatives.representatives)))
+      (FC.Bound.unique-filter-size (Equality.setoid (Vec Bool n)) (F.vectors≡ F.bool n) p
+        (λ eq → cong p eq) (map support Representatives.representatives) support-vectors-distinct
+        (AllProperties.map⁺ all-p))
+
     -- Each retained union is a different Boolean vector of length n.
     support-count : length Representatives.representatives ≤ 2 ^ n
     support-count = N.≤-trans

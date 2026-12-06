@@ -47,3 +47,7 @@ unions, and `support-vectors-distinct` transfers it to their Boolean vectors.
 for `n` vertices. It applies the general finite-setoid result
 `FiniteCardinality.Bound.unique-size` to the distinct support vectors.
 The bound holds for every edge family; smaller bounds can use edge sizes.
+`support-filter-count` improves this when every retained union satisfies a
+Boolean property: its bound counts only the support vectors with that
+property. It derives from the general finite-setoid theorem
+`FiniteCardinality.Bound.unique-filter-size`.
