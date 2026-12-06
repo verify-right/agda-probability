@@ -47,3 +47,8 @@ the received bit with any decoded bit: decoder failure and the original
 channel error determine that estimate. Evaluating the conditional terms for
 a particular decoder remains separate. The checked example uses perfectly
 anticorrelated bits to show that the identity does not rely on independence.
+
+The same coordinate transport proves `forced-any-outside` and `absent-any`.
+The first preserves tail parity when the forced coordinate lies outside the
+mask; the second does so when the coordinate is absent, for any mask. Their
+four-position examples have counts 2 and 1 respectively.
