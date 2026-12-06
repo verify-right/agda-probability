@@ -24,3 +24,28 @@ bounds : ∀ {m n} {u : Weights n} {v : Weights m} → Nonneg v →
 bounds nv g l h l′ h′ l′≤g g≤h′ same-l same-h =
   trans≤ (reflexive≤ same-l) (E-mono nv l′≤g) ,
   trans≤ (E-mono nv g≤h′) (reflexive≤ (sym same-h))
+
+-- Matching each feature expectation suffices to match their finite sums.
+feature-sum : ∀ {m n K} (u : Weights n) (v : Weights m)
+  (f : Fin K → Fin n → Carrier) (g : Fin K → Fin m → Carrier) →
+  (∀ k → E u (f k) ≈ E v (g k)) →
+  E u (λ i → sum (λ k → f k i)) ≈ E v (λ j → sum (λ k → g k j))
+feature-sum {K = K} u v f g match =
+  trans (E-sum u f) (trans (sum-cong-≋ {K} match) (sym (E-sum v g)))
+  where open import Probability.Joint R using (E-sum)
+
+feature-bounds : ∀ {m n K J} {u : Weights n} {v : Weights m} → Nonneg v →
+  (h : Fin m → Carrier)
+  (lo₁ : Fin K → Fin n → Carrier) (lo₂ : Fin K → Fin m → Carrier)
+  (hi₁ : Fin J → Fin n → Carrier) (hi₂ : Fin J → Fin m → Carrier) →
+  (∀ j → sum (λ k → lo₂ k j) ≼ h j) →
+  (∀ j → h j ≼ sum (λ k → hi₂ k j)) →
+  (∀ k → E u (lo₁ k) ≈ E v (lo₂ k)) →
+  (∀ k → E u (hi₁ k) ≈ E v (hi₂ k)) →
+  E u (λ i → sum (λ k → lo₁ k i)) ≼ E v h ×
+  E v h ≼ E u (λ i → sum (λ k → hi₁ k i))
+feature-bounds {u = u} {v} nv h lo₁ lo₂ hi₁ hi₂ lower upper same-lo same-hi =
+  bounds {u = u} {v = v} nv h (λ i → sum (λ k → lo₁ k i))
+    (λ i → sum (λ k → hi₁ k i)) (λ j → sum (λ k → lo₂ k j))
+    (λ j → sum (λ k → hi₂ k j)) lower upper
+    (feature-sum u v lo₁ lo₂ same-lo) (feature-sum u v hi₁ hi₂ same-hi)
