@@ -1,0 +1,105 @@
+{-# OPTIONS --safe --without-K #-}
+-- Reciprocal moments of the hypergeometric overlap count.
+-- Constructive counterpart of Filmus, O'Donnell and Wu, Lemma 3:
+-- https://arxiv.org/abs/1809.03546
+module Probability.HypergeometricInverse where
+
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_)
+open import Data.Rational.Base as Q using (ℚ; 0ℚ; 1ℚ; 1/_; _/_)
+open import Data.Integer.Base using (+_)
+import Data.Rational.Properties as QP
+open import Data.Rational.Tactic.RingSolver using (solve-∀)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Probability.Rational using (ofℕ; ofℕ-suc-positive)
+open import Probability.FixedWeight using (choose; absorption; upto)
+open import Probability.HypergeometricMoments using (inverse-numerator)
+
+ofℕ-add : ∀ a b → ofℕ (a + b) ≡ ofℕ a Q.+ ofℕ b
+ofℕ-add zero b = sym (QP.+-identityˡ (ofℕ b))
+ofℕ-add (suc a) b = trans (cong (1ℚ Q.+_) (ofℕ-add a b)) (sym (QP.+-assoc 1ℚ (ofℕ a) (ofℕ b)))
+
+ofℕ-mul : ∀ a b → ofℕ (a * b) ≡ ofℕ a Q.* ofℕ b
+ofℕ-mul zero b = sym (QP.*-zeroˡ (ofℕ b))
+ofℕ-mul (suc a) b = trans (ofℕ-add b (a * b))
+  (trans (cong (ofℕ b Q.+_) (ofℕ-mul a b))
+    (trans (cong₂ Q._+_ (sym (QP.*-identityˡ (ofℕ b))) refl) (sym (QP.*-distribʳ-+ (ofℕ b) 1ℚ (ofℕ a)))))
+
+-- All denominators are positive by construction.
+reciprocal : ℕ → ℚ
+reciprocal j = 1/_ (ofℕ (suc j)) {{QP.pos⇒nonZero (ofℕ (suc j)) {{ofℕ-suc-positive j}}}}
+
+private
+  arrange₁ : ∀ u v c b → v Q.* (c Q.* u Q.* b) ≡ u Q.* ((v Q.* c) Q.* b)
+  arrange₁ = solve-∀
+  arrange₂ : ∀ u v c b → u Q.* ((v Q.* c) Q.* b) ≡ (u Q.* v) Q.* (c Q.* b)
+  arrange₂ = solve-∀
+
+-- The binomial absorption identity removes the reciprocal term-by-term.
+absorb-reciprocal : ∀ a j b →
+  ofℕ (suc a) Q.* (ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ b) ≡
+  ofℕ (choose (suc a) (suc j)) Q.* ofℕ b
+absorb-reciprocal a j b = trans (arrange₁ u v c z)
+  (trans (cong (λ t → u Q.* (t Q.* z)) (sym absorbed))
+  (trans (arrange₂ u d c′ z)
+  (trans (cong (Q._* (c′ Q.* z)) (QP.*-inverseˡ d {{QP.pos⇒nonZero d {{ofℕ-suc-positive j}}}})) (QP.*-identityˡ (c′ Q.* z)))))
+  where
+  u = reciprocal j
+  d = ofℕ (suc j)
+  v = ofℕ (suc a)
+  c = ofℕ (choose a j)
+  c′ = ofℕ (choose (suc a) (suc j))
+  z = ofℕ b
+  absorbed : d Q.* c′ ≡ v Q.* c
+  absorbed = trans (sym (ofℕ-mul (suc j) (choose (suc a) (suc j))))
+    (trans (cong ofℕ (absorption a j)) (ofℕ-mul (suc a) (choose a j)))
+
+-- A finite sum indexed from 0 to r, with the same order as `upto`.
+upTo : (ℕ → ℚ) → ℕ → ℚ
+upTo f zero = f zero
+upTo f (suc r) = upTo f r Q.+ f (suc r)
+
+-- Clearing the factor a+1 turns the reciprocal sum into the shifted
+-- Vandermonde numerator. This form needs no subtraction or shell division.
+inverse-histogram : ∀ a b r →
+  ofℕ (choose b (suc r)) Q.+
+  ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r ≡
+  ofℕ (choose (suc a + b) (suc r))
+inverse-histogram a b r = trans (cong (ofℕ (choose b (suc r)) Q.+_) (scaled r))
+  (trans (sym (ofℕ-add (choose b (suc r)) (upto g r))) (cong ofℕ (inverse-numerator a b r)))
+  where
+  g : ℕ → ℕ
+  g j = choose (suc a) (suc j) * choose b (r ∸ j)
+  f : ℕ → ℚ
+  f j = ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))
+  scaled : ∀ t → ofℕ (suc a) Q.* upTo f t ≡ ofℕ (upto g t)
+  scaled zero = trans (absorb-reciprocal a zero (choose b (r ∸ zero))) (sym (ofℕ-mul (choose (suc a) 1) (choose b (r ∸ zero))))
+  scaled (suc t) = trans (QP.*-distribˡ-+ (ofℕ (suc a)) (upTo f t) (f (suc t)))
+    (trans (cong₂ Q._+_ (scaled t) (trans (absorb-reciprocal a (suc t) (choose b (r ∸ suc t)))
+      (sym (ofℕ-mul (choose (suc a) (suc (suc t))) (choose b (r ∸ suc t))))))
+      (sym (ofℕ-add (upto g t) (g (suc t)))))
+
+-- Divide by the nonempty sampling shell to obtain its reciprocal moment.
+-- The explicit nonzero instance is the only condition on normalization.
+normalized-inverse-moment : ∀ a b r →
+  {{_ : Q.NonZero (ofℕ (choose (a + b) r))}} →
+  let shell⁻¹ = 1/_ (ofℕ (choose (a + b) r))
+      moment = shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
+  in shell⁻¹ Q.* ofℕ (choose b (suc r)) Q.+ ofℕ (suc a) Q.* moment ≡
+     shell⁻¹ Q.* ofℕ (choose (suc a + b) (suc r))
+normalized-inverse-moment a b r {{nz}} = trans (sym (rearrange h c v s))
+  (cong (h Q.*_) (inverse-histogram a b r))
+  where
+  h = 1/_ (ofℕ (choose (a + b) r)) {{nz}}
+  c = ofℕ (choose b (suc r))
+  v = ofℕ (suc a)
+  s = upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
+  rearrange : ∀ h c v s → h Q.* (c Q.+ v Q.* s) ≡ h Q.* c Q.+ v Q.* (h Q.* s)
+  rearrange = solve-∀
+
+-- Two marked positions in a four-position population, sampled twice.
+example : ofℕ (choose 2 3) Q.+ ofℕ 3 Q.*
+  upTo (λ j → ofℕ (choose 2 j) Q.* reciprocal j Q.* ofℕ (choose 2 (2 ∸ j))) 2 ≡ ofℕ 10
+example = inverse-histogram 2 2 2
+
+example-sum : upTo (λ j → ofℕ (choose 2 j) Q.* reciprocal j Q.* ofℕ (choose 2 (2 ∸ j))) 2 ≡ + 10 / 3
+example-sum = refl
