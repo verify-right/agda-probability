@@ -498,18 +498,44 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
 
   -- A finite union is at most the sum of its event masses, even when
   -- the listed cores repeat or their events overlap.
-  bad-union-bound : mass (λ ω → bit (not (safe ω))) ≤
-    total (λ t → mass (λ ω → bit (bad t ω))) (cores L)
-  bad-union-bound = N.≤-trans (N.≤-reflexive (total-cong (λ ω → cong (λ z → μ ω * bit z) (B.not-involutive (any (λ t → bad t ω) (cores L)))) outcomes))
-    (N.≤-trans (total-mono (λ ω → N.*-monoʳ-≤ (μ ω) (point (cores L) ω)) outcomes)
-    (N.≤-trans (N.≤-reflexive (total-cong (λ ω → sym (total-scale (μ ω) (λ t → bit (bad t ω)) (cores L))) outcomes))
-      (N.≤-reflexive (total-swap (λ ω t → μ ω * bit (bad t ω)) outcomes (cores L)))))
+  mass-any-bound : ∀ ts → mass (λ ω → bit (any (λ t → bad t ω) ts)) ≤
+    total (λ t → mass (λ ω → bit (bad t ω))) ts
+  mass-any-bound ts = N.≤-trans
+    (total-mono (λ ω → N.*-monoʳ-≤ (μ ω) (point ts ω)) outcomes)
+    (N.≤-trans (N.≤-reflexive (total-cong (λ ω → sym (total-scale (μ ω) (λ t → bit (bad t ω)) ts)) outcomes))
+      (N.≤-reflexive (total-swap (λ ω t → μ ω * bit (bad t ω)) outcomes ts)))
     where
     point : ∀ ts ω → bit (any (λ t → bad t ω) ts) ≤ total (λ t → bit (bad t ω)) ts
     point [] ω = z≤n
     point (t ∷ ts) ω with bad t ω
     ... | true = s≤s z≤n
     ... | false = point ts ω
+
+  -- Representatives need only cover the union of bad-core events.
+  representative-bound : ∀ reps →
+    (∀ ω → any (λ t → bad t ω) (cores L) ≡ true → any (λ t → bad t ω) reps ≡ true) →
+    mass (λ ω → bit (not (safe ω))) ≤ total (λ t → mass (λ ω → bit (bad t ω))) reps
+  representative-bound reps cover = N.≤-trans
+    (N.≤-reflexive (total-cong (λ ω → cong (λ z → μ ω * bit z) (B.not-involutive (any (λ t → bad t ω) (cores L)))) outcomes))
+    (N.≤-trans (total-mono (λ ω → N.*-monoʳ-≤ (μ ω) (point ω)) outcomes) (mass-any-bound reps))
+    where
+    point : ∀ ω → bit (any (λ t → bad t ω) (cores L)) ≤ bit (any (λ t → bad t ω) reps)
+    point ω with any (λ t → bad t ω) (cores L) in original | any (λ t → bad t ω) reps in representative
+    ... | false | false = z≤n
+    ... | false | true = z≤n
+    ... | true | true = N.≤-refl
+    ... | true | false with () ← trans (sym representative) (cover ω original)
+
+  bad-union-bound : mass (λ ω → bit (not (safe ω))) ≤
+    total (λ t → mass (λ ω → bit (bad t ω))) (cores L)
+  bad-union-bound = representative-bound (cores L) (λ ω hit → hit)
+
+  representative-tail-bound : ∀ reps →
+    (∀ ω → any (λ t → bad t ω) (cores L) ≡ true → any (λ t → bad t ω) reps ≡ true) →
+    ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+      T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) reps + b ^ L * mass (λ _ → 1)
+  representative-tail-bound reps cover T = N.≤-trans (tail-bound T)
+    (N.+-monoˡ-≤ (b ^ L * mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) (representative-bound reps cover)))
 
   explicit-tail-bound : ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
     T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) (cores L) + b ^ L * mass (λ _ → 1)
