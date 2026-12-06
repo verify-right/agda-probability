@@ -55,3 +55,4 @@ import Probability.TotalVariation
 import Probability.Weights
 import Probability.WordMoments
 import Probability.WordSums
+import Probability.RandomOracleExample

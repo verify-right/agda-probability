@@ -193,6 +193,10 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
+## Adaptive random-oracle search
+
+[Probability/RandomOracle.agda](src/Probability/RandomOracle.agda) bounds adaptive search against a lazily sampled random function. A strategy is a finite decision tree of queries ending in an output label; a fresh query draws its answer uniformly from a list `ys`, a repeated query returns the stored answer. If every label accepts at most $a$ answers, the tapes on which some fresh queried or output label accepts number at most $(\mathrm{depth}+1)\,a\,|ys|^e$ out of $|ys|^{e+1}$ (`search-bound`): probability at most $(Q+1)a/|ys|$ for $Q$ queries. This is the lazy-sampling form of `PQSB.Strategy.search_bound` (PQSB, `pqsb-lean/PQSB/Search.lean`); it is a classical random-oracle statement. [RandomOracleExample.agda](src/Probability/RandomOracleExample.agda): 37 of 64 tapes, bound 48.
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
