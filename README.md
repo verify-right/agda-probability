@@ -109,10 +109,6 @@ The Lean counterparts are `PMF.given` and `pr_mul_real_given` in `QL.Prob.Laws.G
 - `factorial-moment`: $E\big[\binom Nk\big]=\sum_{\lvert S\rvert=k}\Pr\big[\bigwedge_{j\in S}A_j\big]$. The right-hand side is `conjunction-sum`, computed by the recursion of $e_k$ without enumerating subsets.
 - `Bounds.factorial-markov`: $\binom{t+1}{k}\Pr[N>t]\le E\big[\binom Nk\big]$ for every $k$, using `choose-mono`.
 
-[Probability/FactorialInversion.agda](src/Probability/FactorialInversion.agda) inverts binomial moments with finitely many terms. Let $T(N,j,r)=\sum_{i\le r}(-1)^i\binom{j+i}j\binom N{j+i}$. Pointwise, $(-1)^r\,(T(N,j,r)-[N=j])\ge0$ (`sign`), with equality once $N-j\le r$ (`inversion`). Over any finite weighted list, `Moments.galambos` replaces $\binom N{j+i}$ by $S_{j+i}=E\binom N{j+i}$: the truncations bound $\Pr[N=j]$ from above for even $r$ and from below for odd $r$ (Bonferroni–Galambos; Galambos and Simonelli, *Bonferroni-type Inequalities with Applications*, 1996, §1.4), exactly once $r\ge\max N-j$ (`Moments.moment-inversion`). The proof uses $\binom N{j+i}\binom{j+i}j=\binom Nj\binom{N-j}i$ (`subsets`) and $\sum_{i\le r}(-1)^i\binom{m+1}i=(-1)^r\binom mr$ (`alternating`).
-
-[Probability/Majorant.agda](src/Probability/Majorant.agda) checks polynomial majorants in the binomial-moment basis. A certificate is a list of integers $a_k$, signs allowed, with $Q(N)=\sum_ka_k\binom Nk$. If `check` confirms $[t\le N]\le Q(N)$ for $N=0,\dots,J$, then for any finite law with $N\le J$, $\Pr[N\ge t]\le\sum_ka_kS_k$ with $S_k=E\binom Nk$ (`Law.tail-bound`). This is the univariate finite case of the dual bound of Bertsimas and Popescu (SIAM J. Optim. 15(3), 2005). The coefficients may come from external optimization; only the check is trusted.
-
 The events may be arbitrarily dependent. For $k=1$ this is the first-moment bound; larger $k$ needs bounds on $k$-wise joint events. [Probability/Examples.agda](src/Probability/Examples.agda) checks $E[\binom N2]=6$ for the popcount of a uniform 3-bit word.
 
 ## Parities
@@ -197,7 +193,7 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
-[Probability/Simulation.agda](src/Probability/Simulation.agda): if $\mathrm{real}(x)\,R\le c\,\mathrm{ref}(x)\,D$ for every outcome (totals $D$, $R$), then $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)$ for every event (`transfer-mult`); factors multiply (`compose`). With domination only on a good set $G$, $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)+\Pr_{\mathrm{real}}(\neg G)$ (`transfer-mixed`); such bounds compose as $C_1C_2$ with error $\varepsilon_1+C_1\varepsilon_2$ (`compose-mixed`). With pairwise disjoint acceptance tests, successful first-match searches are counted slot by slot (`FirstMatch.successes`).
+[Probability/XorKernel.agda](src/Probability/XorKernel.agda): for any fixed word $A$, the uniform weight-$b$ words $v$ with $|A\oplus v|=z$ number $\sum_{j:\,|A|+b=z+2j}\binom{|A|}{j}\binom{n-|A|}{b-j}$ (`xor-kernel`). One operand uniform given its weight suffices for the hypergeometric weight transition; this corrects Proposition 5 of ePrint 2026/795.
 
 ## Provenance
 
