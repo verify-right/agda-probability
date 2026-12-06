@@ -401,6 +401,7 @@ module GoodCoreBound (Nevent : Ω → Bool) (L b : ℕ)
 import Data.List.Membership.Propositional
 import Data.Sum.Base
 import Data.Empty
+import Relation.Nullary
 module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.∈ edges) (L b : ℕ) where
   open import Data.List.Base using (_++_)
   open import Data.Bool.Base using (not; _∨_)
@@ -535,6 +536,26 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
     ... | u , member-u , same = truth (Any.any⁺ (λ z → bad z ω)
       (lose member-u (subst Data.Bool.Base.T (bad-cong t u same ω) hit-t)))
 
+  -- If equivalence of containment events is decidable, retain one tuple
+  -- for each event using the standard list deduplication algorithm.
+  module Deduplicated
+    (equiv? : (t u : List E) → Relation.Nullary.Dec (∀ ω → In t ω ≡ In u ω)) where
+    open import Data.List.Base using (deduplicate)
+    import Data.List.Properties as ListProperties
+
+    representatives : List (List E)
+    representatives = deduplicate equiv? (cores L)
+
+    select : ∀ t → t ∈ cores L →
+      Σ (List E) (λ u → (u ∈ representatives) × (∀ ω → In t ω ≡ In u ω))
+    select t member = AnyList.lookup witness , Membership.∈-lookup (AnyList.index witness) , Any.lookup-result witness
+      where
+      witness = Any.deduplicate⁺ equiv? (λ eq original ω → trans (original ω) (sym (eq ω)))
+        (lose member (λ ω → refl))
+
+    no-longer : length representatives ≤ length (cores L)
+    no-longer = ListProperties.length-deduplicate equiv? (cores L)
+
   -- Representatives need only cover the union of bad-core events.
   representative-bound : ∀ reps →
     (∀ ω → any (λ t → bad t ω) (cores L) ≡ true → any (λ t → bad t ω) reps ≡ true) →
@@ -566,6 +587,14 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
     ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
       T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) reps + b ^ L * mass (λ _ → 1)
   support-representative-tail-bound reps choose = representative-tail-bound reps (event-cover reps choose)
+
+  deduplicated-tail-bound :
+    (equiv? : (t u : List E) → Relation.Nullary.Dec (∀ ω → In t ω ≡ In u ω)) →
+    let reps = Deduplicated.representatives equiv? in
+    ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+      T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) reps + b ^ L * mass (λ _ → 1)
+  deduplicated-tail-bound equiv? = support-representative-tail-bound
+    (Deduplicated.representatives equiv?) (Deduplicated.select equiv?)
 
   explicit-tail-bound : ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
     T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) (cores L) + b ^ L * mass (λ _ → 1)

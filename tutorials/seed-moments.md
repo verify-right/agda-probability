@@ -23,3 +23,11 @@ proving coverage is insufficient.
 core has a listed representative with the same containment event. For
 hypergraph edges, equal support unions imply this hypothesis; selecting and
 counting those unions is a separate finite-combinatorial construction.
+
+When equivalence of containment events is decidable,
+`EnumeratedCores.Deduplicated.representatives` applies list deduplication to
+the tuples. `select` proves that every tuple has a representative with the
+same containment event; `no-longer` bounds the representative-list length by
+the original length. `deduplicated-tail-bound` uses those representatives in
+the moment bound. Deciding equality of support unions supplies the
+hypothesis for a finite hypergraph.
