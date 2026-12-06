@@ -26,3 +26,31 @@ module Example where
 
   six-pairs : pairs two 2 ≡ 6
   six-pairs = refl
+
+-- A positive count carries a computable witness. This theorem uses the
+-- finite-count elimination already used by the finite-set interface.
+open import Probability.Finite using (count-present)
+open import Data.Bool.Base using (T; true; false)
+open import Relation.Nullary.Decidable using (yes; no; does)
+open import Relation.Binary.PropositionalEquality using (trans; sym)
+open import Data.List.Relation.Unary.Any using (Any)
+open import Data.Nat.Base using (suc)
+
+private
+  predicate : ∀ {n} → Vector n → ℕ → Vector n → _
+  predicate u w a = (weight a ≡ᵇ w) ∧ (weight (λ i → u i xor a i) ≡ᵇ w)
+
+  decide : ∀ b → Relation.Nullary.Decidable.Dec (T b)
+  decide true = yes _
+  decide false = no (λ ())
+
+  decided : ∀ b → does (decide b) ≡ b
+  decided true = refl
+  decided false = refl
+
+open import Probability.FixedWeight using (count-cong)
+
+witness : ∀ {n} (u : Vector n) w k → pairs u w ≡ suc k →
+  Any (λ a → T (predicate u w a)) (vectors n)
+witness u w k positive = count-present (λ a → decide (predicate u w a)) (vectors _)
+  (trans (count-cong (λ a → decided (predicate u w a)) (vectors _)) positive)
