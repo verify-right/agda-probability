@@ -5,7 +5,7 @@
 -- decidable. Statistical distance is ½Σᵢ|wᵢ − vᵢ|.
 module Probability.Rational where
 
-open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
+open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _<_; s≤s)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Bool.Base using (Bool; true; false; not)
@@ -201,3 +201,8 @@ bounded-by-maximum {suc n} f (suc i) = QP.≤-trans
 
 expectation-maximum : ∀ {n} (d : Distribution (suc n)) f → E (weights d) f ≤ maximum f
 expectation-maximum d f = E-upper (maximum f) (nonneg d) (normalized d) (bounded-by-maximum f)
+
+-- Natural-number embedding preserves strict order.
+ofℕ-strict : ∀ {a b} → a ℕ.< b → ofℕ a ℚ.< ofℕ b
+ofℕ-strict {zero} {suc b} le = QP.positive⁻¹ (ofℕ (suc b)) {{ofℕ-suc-positive b}}
+ofℕ-strict {suc a} {suc b} (s≤s le) = QP.+-monoʳ-< 1ℚ (ofℕ-strict le)
