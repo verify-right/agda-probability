@@ -322,6 +322,13 @@ overlap-law {n} A b f = trans (by-common A b f (vectors n)) (upto-cong′ b (λ 
   ... | true = trans (count-cong (λ v → cong (λ c → (weight v ≡ᵇ c) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
                      (hypergeometric A j (b ℕ.∸ j))
 
+-- Vandermonde's convolution, indexed by the two parts of a fixed vector.
+-- It follows by partitioning all weight-b words by their overlap with A.
+overlap-vandermonde : ∀ {n} (A : Vector n) b →
+  upto (λ j → choose (weight A) j * choose (zeros A) (b ℕ.∸ j)) b ≡ choose n b
+overlap-vandermonde {n} A b = trans (sym (overlap-law A b (λ _ → true)))
+  (trans (count-cong (λ v → ∧-true (weight v ≡ᵇ b)) (vectors n)) (fixed-weight-count n b))
+
 -- Every natural-valued function of the overlap can be summed against the
 -- exact hypergeometric histogram. Weights can encode factorial moments.
 weighted-overlap : ∀ {n} (A : Vector n) b (f : ℕ → ℕ) →
