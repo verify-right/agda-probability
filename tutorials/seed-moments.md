@@ -60,3 +60,9 @@ has at most `d` vertices, it bounds the number of retained unions by the
 number of Boolean vectors of weight at most `L · d`. The one-vertex example
 checks a bound of two. `WeightShells.vector-bounded-count` proves that this
 count is `Σ_{j≤L·d} C(n,j)`, giving `Core.Bound.support-binomial-bound`.
+
+`Core.Bound.binomial-tail-bound` uses this count in the high-moment tail
+bound when every bad-core event has unnormalized mass at most `c`. Its
+first term is `T^L · (Σ_{j≤L·d} C(n,j)) · c`; the second is the existing
+seed-free moment term. The theorem assumes the mass bound explicitly and
+does not assume independence.
