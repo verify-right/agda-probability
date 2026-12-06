@@ -16,8 +16,8 @@ by the positive shell size gives the corresponding conditional probability.
 The checked example has numerator 1 and denominator 3.
 
 This is a finite counting step related to Appendix A.1 of
-[*HQC Beyond the BSC*](https://eprint.iacr.org/2025/648). It fixes the first
-coordinate and assumes the mask contains it. It does not assume independence
+[*HQC Beyond the BSC*](https://eprint.iacr.org/2025/648). The basic theorem
+fixes the first coordinate and assumes the mask contains it. It does not assume independence
 between the remaining coordinates or prove the paper's decoder-error
 probabilities.
 
@@ -26,3 +26,9 @@ observation. `forced-present-outside` shows that forcing a selected position
 outside the mask leaves parity unchanged; `forced-absent-odd` shows the same
 when the position is absent, whether or not it belongs to the mask. The
 parity-flip and conditioning-count proofs reuse the general tail law.
+
+`ConditionalParityPermutation.forced-any-histogram` moves the selected
+coordinate to the first position with a transposition, using invariance of
+word counts under coordinate permutations. It gives the same explicit
+histogram for any selected coordinate in the mask. Its four-position
+example forces the second coordinate and checks numerator 2.
