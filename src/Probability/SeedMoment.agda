@@ -126,6 +126,18 @@ prod : ℕ → (ℕ → ℕ) → ℕ
 prod zero β = 1
 prod (suc k) β = β k * prod k β
 
+-- Every tuple generated at level k has exactly k entries.
+open import Data.List.Relation.Unary.All as TupleAll using (All)
+import Data.List.Relation.Unary.All.Properties as TupleAll
+
+tuples-length : ∀ k → All (λ t → length t ≡ k) (tuples k)
+tuples-length zero = refl TupleAll.∷ TupleAll.[]
+tuples-length (suc k) = go edges
+  where
+  go : ∀ es → All (λ t → length t ≡ suc k) (concatMap (λ e → map (e ∷_) (tuples k)) es)
+  go [] = TupleAll.[]
+  go (e ∷ es) = TupleAll.++⁺ (TupleAll.map⁺ (TupleAll.map (cong suc) (tuples-length k))) (go es)
+
 module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ → ℕ)
   (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
   (sound : ∀ t ω → length t ≤ L → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
@@ -137,15 +149,6 @@ module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ →
 
   private
     open import Data.List.Relation.Unary.All as All using (All; []; _∷_)
-
-    tuples-length : ∀ k → All (λ t → length t ≡ k) (tuples k)
-    tuples-length zero = refl ∷ []
-    tuples-length (suc k) = go edges
-      where
-      go : ∀ es → All (λ t → length t ≡ suc k) (concatMap (λ e → map (e ∷_) (tuples k)) es)
-      go [] = []
-      go (e ∷ es) = All.++⁺ (All.map⁺ (All.map (cong suc) (tuples-length k))) (go es)
-        where import Data.List.Relation.Unary.All.Properties as All
 
     total-mono-All : ∀ {A : Set} {u v : A → ℕ} xs → All (λ x → u x ≤ v x) xs → total u xs ≤ total v xs
     total-mono-All [] [] = z≤n
@@ -419,6 +422,13 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
   cores : ℕ → List (List E)
   cores zero = tuples zero
   cores (suc k) = tuples (suc k) ++ cores k
+
+  -- Each listed core uses at most L edges.
+  cores-length : ∀ k → All (λ t → length t ≤ k) (cores k)
+  cores-length zero = TupleAll.map (λ eq → N.≤-reflexive eq) (tuples-length zero)
+  cores-length (suc k) = TupleAll.++⁺
+    (TupleAll.map (λ eq → N.≤-reflexive eq) (tuples-length (suc k)))
+    (TupleAll.map N.m≤n⇒m≤1+n (cores-length k))
 
   private
     tuple-listed : ∀ t → t ∈ tuples (length t)
