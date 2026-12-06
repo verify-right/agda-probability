@@ -22,25 +22,7 @@ open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst; subst₂)
 open import Probability.FixedWeight using (choose; choose≡C)
 
--- C(n, 1) = n.
-choose-1 : ∀ n → choose n 1 ≡ n
-choose-1 zero = refl
-choose-1 (suc n) = cong suc (choose-1 n)
-
--- (k + 1)·C(m + 1, k + 1) = (m + 1)·C(m, k).
-absorption : ∀ m k → suc k * choose (suc m) (suc k) ≡ suc m * choose m k
-absorption zero zero = refl
-absorption zero (suc k) = NP.*-zeroʳ (suc (suc k))
-absorption (suc m) zero = trans (NP.+-identityʳ _) (trans (choose-1 (suc (suc m))) (sym (NP.*-identityʳ (suc (suc m)))))
-absorption (suc m) (suc k) =
-  trans (step₁ k (choose (suc m) (suc k)) (choose (suc m) (suc (suc k))))
-    (trans (cong₂ (λ p q → p + choose (suc m) (suc k) + q) (absorption m k) (absorption m (suc k)))
-      (step₂ m (choose m k) (choose m (suc k))))
-  where
-  step₁ : ∀ k x y → suc (suc k) * (x + y) ≡ suc k * x + x + suc (suc k) * y
-  step₁ = solve-∀
-  step₂ : ∀ m u v → suc m * u + (u + v) + suc m * v ≡ suc (suc m) * (u + v)
-  step₂ = solve-∀
+open import Probability.FixedWeight public using (choose-1; absorption)
 
 -- C(a + b, a) = C(a + b, b).
 symmetry : ∀ a b → choose (a + b) a ≡ choose (a + b) b
