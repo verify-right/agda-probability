@@ -1,0 +1,58 @@
+{-# OPTIONS --safe --without-K #-}
+-- Move the forced-coordinate parity count to any selected position.
+module Probability.ConditionalParityPermutation where
+
+open import Data.Nat.Base using (ℕ; suc; _≡ᵇ_)
+open import Data.Bool.Base using (true; not; _∧_)
+open import Data.Fin.Base as F using (Fin; zero; suc)
+open import Data.Fin.Permutation using (transpose; _⟨$⟩ʳ_; _⟨$⟩ˡ_)
+import Data.Fin.Permutation.Components as PC
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Probability.FixedWeight using (Vector; cons; tail; weight; weight-cong; weight-permute; common; common-permute; odd; vectors; count; count-cong)
+open import Probability.WordSums using (count-permute)
+open import Probability.ConditionalParity using (forced-present-odd)
+
+swap-mask : ∀ {n} → Vector (suc n) → Fin (suc n) → Vector (suc n)
+swap-mask A i j = A ((transpose zero i) ⟨$⟩ˡ j)
+
+forced-any : ∀ {n} (A : Vector (suc n)) (i : Fin (suc n)) r → A i ≡ true →
+  count (λ v → (weight v ≡ᵇ suc r) ∧ (v i ∧ odd (common A v))) (vectors (suc n)) ≡
+  count (λ v → (weight v ≡ᵇ r) ∧ not (odd (common (tail (swap-mask A i)) v))) (vectors n)
+forced-any {n} A i r selected = trans (sym (count-permute π p ext))
+  (trans (count-cong point (vectors (suc n))) (forced-present-odd (tail A′) r))
+  where
+  π = transpose zero i
+  A′ = swap-mask A i
+  p = λ v → (weight v ≡ᵇ suc r) ∧ (v i ∧ odd (common A v))
+  ext : ∀ {u v} → (∀ j → u j ≡ v j) → p u ≡ p v
+  ext eq = cong₂ _∧_ (cong (_≡ᵇ suc r) (weight-cong eq))
+    (cong₂ _∧_ (eq i) (cong odd (weight-cong (λ j → cong (A j ∧_) (eq j)))))
+  selected′ : A′ zero ≡ true
+  selected′ = trans (cong A (PC.transpose[i,j,j]≡i i zero)) selected
+  mask-eq : ∀ j → A′ j ≡ cons true (tail A′) j
+  mask-eq zero = selected′
+  mask-eq (suc j) = refl
+  point : ∀ v → p (λ j → v (π ⟨$⟩ʳ j)) ≡
+    ((weight v ≡ᵇ suc r) ∧ (v zero ∧ odd (common (cons true (tail A′)) v)))
+  point v = cong₂ _∧_ (cong (_≡ᵇ suc r) (weight-permute π v))
+    (cong₂ _∧_ (cong v (PC.transpose[i,j,j]≡i zero i))
+      (cong odd (trans (common-permute π A v) (weight-cong (λ j → cong (_∧ v j) (mask-eq j))))))
+
+open import Data.Nat.Base using (_*_; _∸_)
+open import Data.Bool.Base using (if_then_else_)
+open import Probability.FixedWeight using (choose; zeros; upto)
+open import Probability.ConditionalParity using (tail-even-histogram)
+
+-- The arbitrary-coordinate numerator is an explicit odd-overlap histogram.
+forced-any-histogram : ∀ {n} (A : Vector (suc n)) (i : Fin (suc n)) r → A i ≡ true →
+  count (λ v → (weight v ≡ᵇ suc r) ∧ (v i ∧ odd (common A v))) (vectors (suc n)) ≡
+  choose n r ∸ upto (λ j → if odd j then choose (weight (tail (swap-mask A i))) j *
+    choose (zeros (tail (swap-mask A i))) (r ∸ j) else 0) r
+forced-any-histogram A i r selected = trans (forced-any A i r selected) (tail-even-histogram (tail (swap-mask A i)) r)
+
+module Example where
+  open import Data.Bool.Base using (false)
+  A : Vector 4
+  A = cons true (cons true (cons false (cons false (λ ()))))
+  second-coordinate : count (λ v → (weight v ≡ᵇ 2) ∧ (v (suc zero) ∧ odd (common A v))) (vectors 4) ≡ 2
+  second-coordinate = trans (forced-any A (suc zero) 1 refl) refl

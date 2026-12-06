@@ -116,6 +116,12 @@ forced-histogram {n} A r = trans (sym (N.m+n∸n≡m forced odd-count))
   forced = count (λ v → (weight v ≡ᵇ suc r) ∧ (v zero ∧ odd (common (cons true A) v))) (vectors (suc n))
   odd-count = count (λ v → (weight v ≡ᵇ r) ∧ odd (common A v)) (vectors n)
 
+-- The complementary tail parity in the preceding formula has the same count.
+tail-even-histogram : ∀ {n} (A : Vector n) r →
+  count (λ v → (weight v ≡ᵇ r) ∧ not (odd (common A v))) (vectors n) ≡
+  choose n r ∸ upto (λ j → if odd j then choose (weight A) j * choose (zeros A) (r ∸ j) else 0) r
+tail-even-histogram A r = trans (sym (forced-present-odd A r)) (forced-histogram A r)
+
 module Example where
   A : Vector 3
   A = cons true (cons true (cons false (λ ())))
