@@ -71,9 +71,13 @@ For a shift by `t` positions, `inverse-numerator-general` separates the
 first `t` terms from Vandermonde's sum. `shifted-absorption` counts nested
 subsets in two orders: choosing `t+j` elements and then `t` of them gives
 the same count as choosing `t` first and then `j` of the remaining `a`.
-For example, `C(4,3) C(3,2) = C(4,2) C(2,1) = 12`. These identities
-provide the numerator and denominator-clearing steps for higher reciprocal
-moments; those normalized formulas are not yet proved.
+For example, `C(4,3) C(3,2) = C(4,2) C(2,1) = 12`.
+`Sample.inverse-binomial-moment` combines these counts with the normalized
+sampling law to give an exact identity for `E[1/C(t+X,t)]`, for every
+natural `t`. This reciprocal binomial coefficient is `t!` divided by the
+product `(X+1)⋯(X+t)`. The identity keeps the positive coefficient
+`C(t+a,t)` on the left and avoids an extra division. In the four-position
+example, `E[1/C(X+2,2)] = 5/12`.
 
 **Exercise.** Compute `E[C(X, 2)]` for a uniform three-subset of six positions
 when three positions are marked. Check the answer by choosing the marked pair

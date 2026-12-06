@@ -10,10 +10,12 @@ import Data.Fin.Properties as FP
 open import Data.Rational.Base as Q using (ℚ; 1/_; nonNegative)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
 open import Probability.FixedWeight using (Vector; weight; zeros; vectors; count; Event; choose; upto; overlap-count; overlap-vandermonde)
 open import Probability.Rational using (ofℕ; ofℕ-nonneg; Distribution; weights; E; sum; sum-cong-≋; *-distribˡ-sum)
-open import Probability.HypergeometricInverse using (ofℕ-add; ofℕ-mul; upTo; reciprocal; shell-positive)
+open import Probability.HypergeometricInverse using (ofℕ-add; ofℕ-mul; upTo; reciprocal; reciprocal-binomial; inverse-binomial-histogram; shell-positive)
+import Probability.HypergeometricMoments as HM
+import Data.Nat.Properties as NP
 open import Probability.HypergeometricExpectation using (fin-sum; upper)
 open import Probability.WordMoments using (weight-zeros)
 
@@ -73,6 +75,41 @@ module Sample {n : ℕ} (A : Vector n) (r : ℕ) (valid : r ≤ n) where
   inverse-bound = subst (λ z → E (weights distribution) (λ j → reciprocal (toℕ j)) Q.≤ ofℕ (suc z) Q.* reciprocal r Q.* reciprocal (weight A))
     (weight-zeros A) (upper (weight A) (zeros A) r valid′ distribution histogram)
 
+  upTo-cong-bounded : ∀ {f g : ℕ → ℚ} q → (∀ j → j ≤ q → f j ≡ g j) → upTo f q ≡ upTo g q
+  upTo-cong-bounded zero eq = eq zero Data.Nat.Base.z≤n
+  upTo-cong-bounded (suc q) eq = cong₂ Q._+_
+    (upTo-cong-bounded q (λ j le → eq j (NP.m≤n⇒m≤1+n le))) (eq (suc q) NP.≤-refl)
+    where open import Relation.Binary.PropositionalEquality using (cong₂)
+
+  binomial-expectation : ∀ t → E (weights distribution) (λ j → reciprocal-binomial t (toℕ j)) ≡
+    inverse Q.* upTo (λ j → ofℕ (choose (weight A) j) Q.* reciprocal-binomial t j Q.* ofℕ (choose (zeros A) (r ∸ j))) r
+  binomial-expectation t = trans (expectation (reciprocal-binomial t))
+    (cong (inverse Q.*_) (upTo-cong-bounded r point))
+    where
+    rearrange : ∀ x y z → (x Q.* y) Q.* z ≡ x Q.* z Q.* y
+    rearrange = solve-∀
+    point : ∀ j → j ≤ r → ofℕ (raw j) Q.* reciprocal-binomial t j ≡
+      ofℕ (choose (weight A) j) Q.* reciprocal-binomial t j Q.* ofℕ (choose (zeros A) (r ∸ j))
+    point j le = trans (cong (Q._* reciprocal-binomial t j) (cong ofℕ (overlap-count A r j le)))
+      (trans (cong (Q._* reciprocal-binomial t j) (ofℕ-mul (choose (weight A) j) (choose (zeros A) (r ∸ j))))
+        (rearrange (ofℕ (choose (weight A) j)) (ofℕ (choose (zeros A) (r ∸ j))) (reciprocal-binomial t j)))
+
+  -- A normalized, division-free identity for every reciprocal binomial moment.
+  inverse-binomial-moment : ∀ t →
+    let p = λ j → choose (t + weight A) j * choose (zeros A) ((t + r) ∸ j)
+    in inverse Q.* ofℕ (HM.prefix p t) Q.+
+       ofℕ (choose (t + weight A) t) Q.* E (weights distribution) (λ j → reciprocal-binomial t (toℕ j)) ≡
+       inverse Q.* ofℕ (choose ((t + weight A) + zeros A) (t + r))
+  inverse-binomial-moment t = trans (cong (λ z → inverse Q.* ofℕ (HM.prefix p t) Q.+ k Q.* z) (binomial-expectation t))
+    (trans (sym (rearrange inverse (ofℕ (HM.prefix p t)) k h))
+      (cong (inverse Q.*_) (inverse-binomial-histogram (weight A) (zeros A) t r)))
+    where
+    p = λ j → choose (t + weight A) j * choose (zeros A) ((t + r) ∸ j)
+    k = ofℕ (choose (t + weight A) t)
+    h = upTo (λ j → ofℕ (choose (weight A) j) Q.* reciprocal-binomial t j Q.* ofℕ (choose (zeros A) (r ∸ j))) r
+    rearrange : ∀ a b c d → a Q.* (b Q.+ c Q.* d) ≡ a Q.* b Q.+ c Q.* (a Q.* d)
+    rearrange = solve-∀
+
 module Example where
   open import Data.Bool.Base using (true; false)
   open import Data.Nat.Base using (z≤n; s≤s)
@@ -92,3 +129,5 @@ module Example where
   two-overlap = refl
   checked-mean : E (weights S.distribution) (λ j → reciprocal (toℕ j)) ≡ + 5 / 9
   checked-mean = refl
+  checked-second-reciprocal : E (weights S.distribution) (λ j → reciprocal-binomial 2 (toℕ j)) ≡ + 5 / 12
+  checked-second-reciprocal = refl
