@@ -2,7 +2,7 @@
 -- Finite hypergraph core representatives by support-union equality.
 module Probability.HypergraphCores where
 
-open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _≤ᵇ_; _^_; _*_)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _≤_; _≤ᵇ_; _^_; _*_)
 import Data.Nat.Properties as N
 open import Data.Bool.Base using (Bool; true; false; not; _∧_; _∨_)
 import Data.Bool.Properties as B
@@ -27,6 +27,9 @@ import Data.List.Membership.Propositional
 import Probability.Finite as F
 import Probability.FiniteCardinality as FC
 import Probability.WeightShells as Shells
+open import Probability.FixedWeight using (total; total-cong)
+open import Probability.ListTotals using (total-scale)
+open import Probability.Finite using (total-mono; total-one)
 
 module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
   (μ : Vector n → ℕ) (a : E → ℕ) (Vtx : E → Vector n) where
@@ -142,6 +145,25 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
         (map support Representatives.representatives) support-vectors-distinct)
         (N.≤-reflexive (F.vectors-size F.bool n)))
     tail-bound = EB.deduplicated-by-tail-bound _≈_ _≈?_ support-sound
+
+    -- If each bad-core event has mass at most c, use the number of
+    -- possible small support unions instead of summing over tuples.
+    binomial-tail-bound : ∀ d c → (∀ e → weight (Vtx e) ≤ d) →
+      (∀ t → M.mass (λ v → M.bit (EB.bad t v)) ≤ c) → ∀ T →
+      T ^ L * M.mass (λ v → M.bit (T ≤ᵇ M.X v)) ≤
+        T ^ L * (Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d) * c) +
+          b ^ L * M.mass (λ _ → 1)
+    binomial-tail-bound d c edge-bound mass-bound T = N.≤-trans (tail-bound T)
+      (N.+-monoˡ-≤ (b ^ L * M.mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) sum-bound))
+      where
+      reps = Representatives.representatives
+      sum-bound : total (λ t → M.mass (λ v → M.bit (EB.bad t v))) reps ≤
+        Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d) * c
+      sum-bound = N.≤-trans (total-mono mass-bound reps)
+        (N.≤-trans (N.≤-reflexive (trans (total-cong (λ _ → sym (N.*-identityʳ c)) reps)
+          (trans (total-scale c (λ _ → 1) reps)
+            (trans (cong (c *_) (total-one reps)) (N.*-comm c (length reps))))))
+          (N.*-monoˡ-≤ c (support-binomial-bound d edge-bound)))
 
 module Example where
   open import Data.Bool.Base using (true; false)
