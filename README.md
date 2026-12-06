@@ -206,6 +206,7 @@ checks every module.
 
 [Probability/Coverage.agda](src/Probability/Coverage.agda): for independent selections from populations $I_i$ with disclosed sets $A_i$, the selections disclosed in every coordinate number $\prod_i |A_i\cap I_i|$ (`all-disclosed`), i.e. $\Pr=\prod_i |A_i|/t_i$ (FIPS 205 FORS; Hülsing and Kudinov, ePrint 2022/346). Independence is the product structure of the sample space.
 [Probability/Games.agda](src/Probability/Games.agda): if two games agree on all coins where `bad` fails, $\Pr[G_0]\le\Pr[G_1]+\Pr[\mathit{bad}]$ (`until-bad`, the fundamental lemma of game playing of Bellare and Rogaway, EUROCRYPT 2006). Chains of hops add their losses (`hops`). If success implies one of several opportunity events, $\Pr[\text{success}]\le\min(W,\sum_i\Pr[E_i])$ (`union-bound`, `trivial-bound`); PQSB `Strategy.search_bound` is the case of $Q+1$ opportunities with equal bounds.
+[Probability/Quantifiers.agda](src/Probability/Quantifiers.agda): for a failure probability $p(k,m)$ over finite uniform keys and messages, $E_kE_m p\le\max_m E_k p\le E_k\max_m p$ (`average≤max-average`, `max-average≤average-max`), both strict in small examples. HQC v5.1 Definition 6.2.1 and Theorem 6.4 use the largest quantity.
 
 ## Provenance
 
