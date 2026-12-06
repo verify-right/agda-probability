@@ -372,3 +372,19 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
     ... | true | false with () ← hit
 
   module Result = GoodCoreBound safe L b suffix-sound
+
+  -- Split the upper-tail event into bad-core and safe outcomes. This
+  -- needs no independence and retains the common unnormalized mass.
+  tail-split : ∀ T → mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+    mass (λ ω → bit (not (safe ω))) + mass (λ ω → bit (safe ω ∧ (T ≤ᵇ X ω)))
+  tail-split T = N.≤-trans (total-mono point outcomes)
+    (N.≤-reflexive (total-+ (λ ω → μ ω * bit (not (safe ω)))
+      (λ ω → μ ω * bit (safe ω ∧ (T ≤ᵇ X ω))) outcomes))
+    where
+    point : ∀ ω → μ ω * bit (T ≤ᵇ X ω) ≤
+      μ ω * bit (not (safe ω)) + μ ω * bit (safe ω ∧ (T ≤ᵇ X ω))
+    point ω with safe ω | T ≤ᵇ X ω
+    ... | false | false = N.≤-trans (N.≤-reflexive (N.*-zeroʳ (μ ω))) z≤n
+    ... | false | true = N.m≤m+n (μ ω * 1) (μ ω * 0)
+    ... | true | false = N.≤-trans (N.≤-reflexive (N.*-zeroʳ (μ ω))) z≤n
+    ... | true | true = N.≤-reflexive (sym (trans (cong (_+ (μ ω * 1)) (N.*-zeroʳ (μ ω))) (N.+-identityˡ (μ ω * 1))))
