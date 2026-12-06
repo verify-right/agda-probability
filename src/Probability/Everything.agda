@@ -54,4 +54,5 @@ import Probability.SymmetricMean
 import Probability.TotalVariation
 import Probability.Weights
 import Probability.WordMoments
+import Probability.XorKernel
 import Probability.WordSums

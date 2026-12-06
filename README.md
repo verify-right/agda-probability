@@ -193,6 +193,8 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
+[Probability/XorKernel.agda](src/Probability/XorKernel.agda): for any fixed word $A$, the uniform weight-$b$ words $v$ with $|A\oplus v|=z$ number $\sum_{j:\,|A|+b=z+2j}\binom{|A|}{j}\binom{n-|A|}{b-j}$ (`xor-kernel`). One operand uniform given its weight suffices for the hypergeometric weight transition; this corrects Proposition 5 of ePrint 2026/795.
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
