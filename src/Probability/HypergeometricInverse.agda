@@ -131,3 +131,59 @@ normalized-inverse-bound a b r {{positive}} = subst (_≤ h Q.* d) (reorder h v 
   s = upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
   reorder : ∀ x y z → x Q.* (y Q.* z) ≡ y Q.* (x Q.* z)
   reorder = solve-∀
+
+-- Ratio of consecutive shell sizes, written without division by zero.
+shell-ratio : ∀ n r → {{nz : Q.NonZero (ofℕ (choose n r))}} →
+  1/_ (ofℕ (choose n r)) {{nz}} Q.* ofℕ (choose (suc n) (suc r)) ≡
+  ofℕ (suc n) Q.* reciprocal r
+shell-ratio n r {{nz}} = trans (sym (QP.*-identityˡ (h Q.* d′)))
+  (trans (cong (Q._* (h Q.* d′)) (sym (QP.*-inverseˡ u {{u-nz}})))
+  (trans (reorder₁ v h u d′)
+  (trans (cong (λ z → v Q.* (h Q.* z)) absorptionℚ)
+  (trans (reorder₂ v h m d)
+  (trans (cong (Q._* (m Q.* v)) (QP.*-inverseˡ d {{nz}})) (QP.*-identityˡ (m Q.* v)))))))
+  where
+  d = ofℕ (choose n r)
+  d′ = ofℕ (choose (suc n) (suc r))
+  u = ofℕ (suc r)
+  m = ofℕ (suc n)
+  h = 1/_ d {{nz}}
+  v = reciprocal r
+  u-nz = QP.pos⇒nonZero u {{ofℕ-suc-positive r}}
+  absorptionℚ : u Q.* d′ ≡ m Q.* d
+  absorptionℚ = trans (sym (ofℕ-mul (suc r) (choose (suc n) (suc r))))
+    (trans (cong ofℕ (absorption n r)) (ofℕ-mul (suc n) (choose n r)))
+  reorder₁ : ∀ v h u d′ → (v Q.* u) Q.* (h Q.* d′) ≡ v Q.* (h Q.* (u Q.* d′))
+  reorder₁ = solve-∀
+  reorder₂ : ∀ v h m d → v Q.* (h Q.* (m Q.* d)) ≡ (h Q.* d) Q.* (m Q.* v)
+  reorder₂ = solve-∀
+
+-- The numerical upper bound in Filmus, O'Donnell and Wu, Lemma 3,
+-- expressed for the explicit hypergeometric histogram.
+inverse-moment-upper : ∀ a b r →
+  {{positive : Q.Positive (ofℕ (choose (a + b) r))}} →
+  let shell⁻¹ = 1/_ (ofℕ (choose (a + b) r)) {{QP.pos⇒nonZero (ofℕ (choose (a + b) r)) {{positive}}}}
+  in shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r ≤
+     ofℕ (suc (a + b)) Q.* reciprocal r Q.* reciprocal a
+inverse-moment-upper a b r {{positive}} = subst (_≤ rhs) left
+  (subst (v Q.* (vA Q.* moment) ≤_) right
+    (QP.*-monoˡ-≤-nonNeg v {{v-nonnegative}} (normalized-inverse-bound a b r {{positive}})))
+  where
+  shell = ofℕ (choose (a + b) r)
+  nz = QP.pos⇒nonZero shell {{positive}}
+  h = 1/_ shell {{nz}}
+  v = reciprocal a
+  vA = ofℕ (suc a)
+  d = ofℕ (choose (suc a + b) (suc r))
+  moment = h Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
+  rhs = ofℕ (suc (a + b)) Q.* reciprocal r Q.* reciprocal a
+  v-nonnegative : Q.NonNegative v
+  v-nonnegative = QP.pos⇒nonNeg v {{QP.1/pos⇒pos vA {{ofℕ-suc-positive a}}}}
+  left : v Q.* (vA Q.* moment) ≡ moment
+  left = trans (sym (QP.*-assoc v vA moment))
+    (trans (cong (Q._* moment) (QP.*-inverseˡ vA {{QP.pos⇒nonZero vA {{ofℕ-suc-positive a}}}})) (QP.*-identityˡ moment))
+  right : v Q.* (h Q.* d) ≡ rhs
+  right = trans (cong (v Q.*_) (shell-ratio (a + b) r {{nz}})) (reorder v (ofℕ (suc (a + b))) (reciprocal r))
+    where
+    reorder : ∀ x y z → x Q.* (y Q.* z) ≡ (y Q.* z) Q.* x
+    reorder = solve-∀
