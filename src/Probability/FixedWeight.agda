@@ -344,3 +344,14 @@ zeros-permute {n} π v = trans (zeros-weight {n} (λ i → v (π ⟨$⟩ʳ i))) 
   zeros-weight {suc n} v with v zero
   ... | true = zeros-weight (tail v)
   ... | false = cong suc (zeros-weight (tail v))
+
+open import Data.Bool.Base using (not)
+
+-- Split a count on a Boolean test.
+count-split : ∀ {A : Set} (q p : A → Bool) xs → count p xs ≡ count (λ v → q v ∧ p v) xs + count (λ v → not (q v) ∧ p v) xs
+count-split q p [] = refl
+count-split q p (x ∷ xs) with q x | p x
+... | true | true = cong suc (count-split q p xs)
+... | true | false = count-split q p xs
+... | false | true = trans (cong suc (count-split q p xs)) (sym (NP.+-suc _ _))
+... | false | false = count-split q p xs

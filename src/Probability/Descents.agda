@@ -12,6 +12,8 @@
 -- Pascal's rule.
 module Probability.Descents where
 
+open import Probability.FixedWeight using (count-split)
+
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≡ᵇ_; _<_; s≤s; z≤n)
 import Data.Nat.Properties as NP
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
@@ -53,15 +55,6 @@ private
     count p (vectors (suc n)) ≡ count (λ v → p (cons false v)) (vectors n) + count (λ v → p (cons true v)) (vectors n)
   count-cons {n} p = trans (count-++ p (map (cons false) (vectors n)) (map (cons true) (vectors n)))
     (cong₂ _+_ (count-map p (cons false) (vectors n)) (count-map p (cons true) (vectors n)))
-
-  -- Split a count on a Boolean test.
-  count-split : ∀ {A : Set} (q p : A → Bool) xs → count p xs ≡ count (λ v → q v ∧ p v) xs + count (λ v → not (q v) ∧ p v) xs
-  count-split q p [] = refl
-  count-split q p (x ∷ xs) with q x | p x
-  ... | true | true = cong suc (count-split q p xs)
-  ... | true | false = count-split q p xs
-  ... | false | true = trans (cong suc (count-split q p xs)) (sym (NP.+-suc _ _))
-  ... | false | false = count-split q p xs
 
   plus-zero : ∀ a → a + 0 ≡ a
   plus-zero = NP.+-identityʳ
