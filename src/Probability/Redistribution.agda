@@ -180,14 +180,24 @@ private
   ... | pk , rest | inj₁ (s≤s d<k′) = extract p k rest d d<k′
   ... | pk , rest | inj₂ refl = pk
 
+-- Decode the computational certificate into the three mathematical guards.
+conditions-sound : ∀ A m wr δ → T (conditions A m wr δ) →
+  let n = A + m ; b = wr ∸ δ ∸ 2 ; W = wr + 2 * δ in
+  (2 * (A * suc (suc b)) < n) ×
+  (2 * (W + 2) ≤ n) ×
+  ((m ∸ A) * (m ∸ A) * (n ∸ 2 * W) <
+    (n ∸ suc b) * (n ∸ suc b) * (n ∸ 2 * (W + 2)))
+conditions-sound A m wr δ t with ∧-split {(2 * (A * suc (suc (wr ∸ δ ∸ 2)))) Data.Nat.Base.<ᵇ (A + m)} t
+... | c₁ , rest with ∧-split {(2 * (wr + 2 * δ + 2)) Data.Nat.Base.≤ᵇ (A + m)} rest
+... | c₂ , c₃ = NP.<ᵇ⇒< _ _ c₁ , NP.≤ᵇ⇒≤ _ _ c₂ , NP.<ᵇ⇒< _ _ c₃
+
 -- `step` from the Boolean conditions.
 step-checked : ∀ A m wr δ → 1 ≤ A → T (conditions A m wr δ) →
   let n = A + m ; b = wr ∸ δ ∸ 2 ; W = wr + 2 * δ in
   bias-num n A (suc (suc b)) * bias-num n A (suc (suc b)) * (n ∸ 2 * W) * (choose n (suc b) * choose n (suc b))
     < bias-num n A (suc b) * bias-num n A (suc b) * (n ∸ 2 * (W + 2)) * (choose n (suc (suc b)) * choose n (suc (suc b)))
-step-checked A m wr δ 1≤A t with ∧-split {(2 * (A * suc (suc (wr ∸ δ ∸ 2)))) Data.Nat.Base.<ᵇ (A + m)} t
-... | c₁ , rest with ∧-split {(2 * (wr + 2 * δ + 2)) Data.Nat.Base.≤ᵇ (A + m)} rest
-... | c₂ , c₃ = step A m (wr ∸ δ ∸ 2) (wr + 2 * δ) 1≤A (NP.<ᵇ⇒< _ _ c₁) (NP.≤ᵇ⇒≤ _ _ c₂) (NP.<ᵇ⇒< _ _ c₃)
+step-checked A m wr δ 1≤A t with conditions-sound A m wr δ t
+... | c₁ , c₂ , c₃ = step A m (wr ∸ δ ∸ 2) (wr + 2 * δ) 1≤A c₁ c₂ c₃
 
 -- HQC-128 (n = 17669, w_x = w_y = 66, w_r = 75), HQC-192 (35851, 100, 114),
 -- HQC-256 (57637, 131, 149): every step δ → δ + 1 with δ < w_r − w_x
