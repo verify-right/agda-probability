@@ -388,3 +388,10 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
     ... | false | true = N.m≤m+n (μ ω * 1) (μ ω * 0)
     ... | true | false = N.≤-trans (N.≤-reflexive (N.*-zeroʳ (μ ω))) z≤n
     ... | true | true = N.≤-reflexive (sym (trans (cong (_+ (μ ω * 1)) (N.*-zeroʳ (μ ω))) (N.+-identityˡ (μ ω * 1))))
+
+  -- Division-free upper-tail bound, valid for arbitrary finite weights.
+  tail-bound : ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+    T ^ L * mass (λ ω → bit (not (safe ω))) + b ^ L * mass (λ _ → 1)
+  tail-bound T = N.≤-trans (N.*-monoʳ-≤ (T ^ L) (tail-split T))
+    (N.≤-trans (N.≤-reflexive (N.*-distribˡ-+ (T ^ L) _ _))
+      (N.+-monoʳ-≤ (T ^ L * mass (λ ω → bit (not (safe ω)))) (Result.threshold T)))
