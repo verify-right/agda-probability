@@ -176,23 +176,7 @@ product-bound A B EX EY fA fB uA uB bA bB (x , y) =
 -- C(k + r, k)·k! = Π_{M = r+1}^{r+k} M.
 
 choose-absorb : ∀ n k → suc k * choose (suc n) (suc k) ≡ suc n * choose n k
-choose-absorb zero zero = refl
-choose-absorb zero (suc k) = NP.*-zeroʳ (suc (suc k))
-choose-absorb (suc n) zero = trans (NP.+-identityʳ _) (trans (one (suc n)) (sym (NP.*-identityʳ (suc (suc n)))))
-  where
-  one : ∀ m → choose (suc m) 1 ≡ suc m
-  one zero = refl
-  one (suc m) = cong suc (one m)
-choose-absorb (suc n) (suc k) =
-  trans (step (choose (suc n) (suc k)) (choose (suc n) (suc (suc k))) (k))
-  (trans (cong (λ t → choose (suc n) (suc k) + suc k * choose (suc n) (suc k) + t) (choose-absorb n (suc k)))
-  (trans (cong (λ t → choose (suc n) (suc k) + t + suc n * choose n (suc k)) (choose-absorb n k))
-         (fold (choose n k) (choose n (suc k)) n)))
-  where
-  step : ∀ a b k → suc (suc k) * (a + b) ≡ a + suc k * a + suc (suc k) * b
-  step = solve-∀
-  fold : ∀ p q n → (p + q) + suc n * p + suc n * q ≡ suc (suc n) * (p + q)
-  fold = solve-∀
+choose-absorb = Probability.FixedWeight.absorption
 
 choose-falling : ∀ k r → choose (k + r) k * k ! ≡ product (λ M → M) k r
 choose-falling zero r = refl

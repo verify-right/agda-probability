@@ -22,31 +22,10 @@ ff n zero = 1
 ff zero (suc s) = 0
 ff (suc n) (suc s) = suc n * ff n s
 
-choose-1 : ∀ n → choose n 1 ≡ n
-choose-1 zero = refl
-choose-1 (suc n) = cong suc (choose-1 n)
+open import Probability.FixedWeight public using (choose-1)
 
 absorb : ∀ n k → choose (suc n) (suc k) * suc k ≡ suc n * choose n k
-absorb zero zero = refl
-absorb zero (suc k) = refl
-absorb (suc n) zero = trans (NP.*-identityʳ _) (trans (cong (λ t → suc (suc t)) (choose-1 n)) (sym (NP.*-identityʳ _)))
-absorb (suc n) (suc k) =
-  trans (step (choose (suc n) (suc k)) (choose (suc n) (suc (suc k))) k)
-    (trans (cong₂ (λ a b → a + choose (suc n) (suc k) + b) (absorb n k) (absorb n (suc k)))
-      (trans (regroup (suc n) (choose n k) (choose n (suc k)) (choose (suc n) (suc k)))
-        refl))
-  ⟨ trans ⟩ fin
-  where
-  open import Function.Base using (_⟨_⟩_)
-  step : ∀ a b k → (a + b) * suc (suc k) ≡ a * suc k + a + b * suc (suc k)
-  step = solve-∀
-  regroup : ∀ m x y c → m * x + c + m * y ≡ m * (x + y) + c
-  regroup = solve-∀
-  fin : suc n * choose (suc n) (suc k) + choose (suc n) (suc k) ≡ suc (suc n) * choose (suc n) (suc k)
-  fin = solve-∀′ (suc n) (choose (suc n) (suc k))
-    where
-    solve-∀′ : ∀ m c → m * c + c ≡ suc m * c
-    solve-∀′ = solve-∀
+absorb n k = trans (NP.*-comm (choose (suc n) (suc k)) (suc k)) (Probability.FixedWeight.absorption n k)
 
 -- C(n − s, w − s)·(n)_s = C(n, w)·(w)_s for s ≤ w.
 falling : ∀ n w s → s ≤ w → choose (n ∸ s) (w ∸ s) * ff n s ≡ choose n w * ff w s
