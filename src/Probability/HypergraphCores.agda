@@ -9,6 +9,11 @@ open import Data.Fin.Base using (zero; suc)
 open import Data.List.Base using (List; []; _∷_; map)
 open import Data.Vec.Base using (Vec; tabulate; lookup)
 import Data.Vec.Properties as V
+open import Relation.Binary.Bundles using (DecSetoid)
+import Data.List.Relation.Unary.Unique.DecSetoid.Properties as UniqueDec
+import Data.List.Relation.Unary.Unique.Setoid as Unique
+import Data.List.Relation.Unary.Unique.Setoid.Properties as UniqueProperties
+import Relation.Binary.PropositionalEquality as Equality
 open import Relation.Nullary using (Dec)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Probability.FixedWeight using (Vector; tail)
@@ -29,6 +34,16 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
 
   _≈?_ : (t u : List E) → Dec (t ≈ u)
   t ≈? u = V.≡-dec B._≟_ (support t) (support u)
+
+  support-setoid : DecSetoid _ _
+  support-setoid = record
+    { Carrier = List E
+    ; _≈_ = _≈_
+    ; isDecEquivalence = record
+      { isEquivalence = record { refl = refl ; sym = sym ; trans = trans }
+      ; _≟_ = _≈?_
+      }
+    }
 
   sub-cong : ∀ {m} (T U v : Vector m) → (∀ i → T i ≡ U i) → J.sub T v ≡ J.sub U v
   sub-cong {zero} T U v eq = refl
@@ -52,6 +67,12 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
   module Bound (listed : ∀ e → e Data.List.Membership.Propositional.∈ edges) (L b : ℕ) where
     module EB = M.EnumeratedCores listed L b
     module Representatives = EB.DeduplicatedBy _≈_ _≈?_ support-sound
+    -- Retained tuples have pairwise distinct support unions.
+    distinct-supports : Unique.Unique (DecSetoid.setoid support-setoid) Representatives.representatives
+    distinct-supports = UniqueDec.deduplicate-! support-setoid (EB.cores L)
+    support-vectors-distinct : Unique.Unique (Equality.setoid (Vec Bool n)) (map support Representatives.representatives)
+    support-vectors-distinct = UniqueProperties.map⁺ (DecSetoid.setoid support-setoid)
+      (Equality.setoid (Vec Bool n)) (λ eq → eq) distinct-supports
     tail-bound = EB.deduplicated-by-tail-bound _≈_ _≈?_ support-sound
 
 module Example where

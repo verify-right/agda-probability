@@ -40,3 +40,5 @@ It stores each tuple's support union as a Boolean vector, decides equality of
 these vectors and proves that equal supports give equal containment events.
 Its one-vertex example has two edge labels with the same support: among the
 empty tuple and the two one-edge tuples, only two support descriptions remain.
+`Core.Bound.distinct-supports` proves pairwise distinctness of the retained
+unions, and `support-vectors-distinct` transfers it to their Boolean vectors.
