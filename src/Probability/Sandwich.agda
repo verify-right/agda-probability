@@ -57,3 +57,14 @@ marginal-feature : ∀ {m n d} (u : Weights n) (v : Weights m)
   map p u ≈ʷ map q v → E u (λ i → f (p i)) ≈ E v (λ j → f (q j))
 marginal-feature u v p q f same =
   trans (sym (E-map p u f)) (trans (E-cong same (λ _ → refl)) (E-map q v f))
+
+-- Approximate matching keeps the two one-sided errors explicit.
+bounds-with-errors : ∀ {m n} {u : Weights n} {v : Weights m} → Nonneg v →
+  (g : Fin m → Carrier) (lo₁ hi₁ : Fin n → Carrier) (lo₂ hi₂ : Fin m → Carrier)
+  (εlo εhi : Carrier) →
+  (∀ j → lo₂ j ≼ g j) → (∀ j → g j ≼ hi₂ j) →
+  E u lo₁ ≼ E v lo₂ + εlo → E v hi₂ ≼ E u hi₁ + εhi →
+  E u lo₁ ≼ E v g + εlo × E v g ≼ E u hi₁ + εhi
+bounds-with-errors nv g lo₁ hi₁ lo₂ hi₂ εlo εhi lower upper match-lo match-hi =
+  trans≤ match-lo (Ordered.+-mono ord (E-mono nv lower) (reflexive≤ refl)) ,
+  trans≤ (E-mono nv upper) match-hi
