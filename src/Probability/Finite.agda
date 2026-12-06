@@ -235,6 +235,12 @@ module Map {ℓ ℓ′} {S : Setoid 0ℓ ℓ} {T : Setoid 0ℓ ℓ′} (FS : Fin
     preserves : FS.size ≡ FT.size → ∀ g → FT.Respects g → FS.sum (λ a → g (f a)) ≡ FT.sum g
     preserves same g resp = trans (uniform 1 (bijective same) g resp) (NP.*-identityˡ (FT.sum g))
 
+    -- An injection preserves at most the total nonnegative weight.
+    weighted-bound : ∀ g → FT.Respects g → FS.sum (λ a → g (f a)) ≤ FT.sum g
+    weighted-bound g resp = NP.≤-trans (NP.≤-reflexive (sum-fibres g resp))
+      (total-mono (λ b → NP.≤-trans (NP.*-mono-≤ (fibre-≤ b) NP.≤-refl)
+        (NP.≤-reflexive (NP.*-identityˡ (g b)))) FT.elements)
+
 ------------------------------------------------------------------------
 -- Instances.
 
