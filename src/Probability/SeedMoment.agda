@@ -314,3 +314,61 @@ module GoodCoreBound (Nevent : Ω → Bool) (L b : ℕ)
 
   moment = C.restricted-moment
   threshold = C.threshold
+
+-- A finite family of occurring bad cores. Requiring every edge to be
+-- listed ensures every tuple considered by the moment expansion is listed.
+import Data.List.Membership.Propositional
+import Data.Sum.Base
+import Data.Empty
+module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.∈ edges) (L b : ℕ) where
+  open import Data.List.Base using (_++_)
+  open import Data.Bool.Base using (not; _∨_)
+  import Data.Bool.Properties as B
+  open import Data.Bool.ListAction using (any)
+  open import Data.List.Membership.Propositional using (_∈_; lose)
+  open import Data.List.Membership.Propositional.Properties using (∈-map⁺; ∈-concatMap⁺; ∈-++⁺ˡ; ∈-++⁺ʳ)
+  open import Data.List.Relation.Unary.Any using (here)
+  import Data.List.Relation.Unary.Any.Properties as Any
+  open import Data.Unit.Base using (tt)
+
+  cores : ℕ → List (List E)
+  cores zero = tuples zero
+  cores (suc k) = tuples (suc k) ++ cores k
+
+  private
+    tuple-listed : ∀ t → t ∈ tuples (length t)
+    tuple-listed [] = here refl
+    tuple-listed (e ∷ t) = ∈-concatMap⁺ (λ q → map (q ∷_) (tuples (length t))) (lose (listed e) (∈-map⁺ (e ∷_) (tuple-listed t)))
+
+    covered : ∀ t k → length t ≤ k → t ∈ cores k
+    covered [] zero le = here refl
+    covered t (suc k) le with N.m≤n⇒m<n∨m≡n le
+    ... | Data.Sum.Base.inj₁ lt = ∈-++⁺ʳ _ (covered t k (N.≤-pred lt))
+    ... | Data.Sum.Base.inj₂ eq = ∈-++⁺ˡ (subst (t ∈_) (cong tuples eq) (tuple-listed t))
+
+  bad : List E → Ω → Bool
+  bad t ω = not (good-core b t) ∧ In t ω
+
+  safe : Ω → Bool
+  safe ω = not (any (λ t → bad t ω) (cores L))
+
+  private
+    contradiction : ∀ {b} → Data.Bool.Base.T b → not b ≡ true → Data.Empty.⊥
+    contradiction {true} _ ()
+    contradiction {false} () _
+
+    bad-absent : ∀ t ω → length t ≤ L → safe ω ≡ true → In t ω ≡ true → good-core b t ≡ true
+    bad-absent t ω size safeω inω with good-core b t in good
+    ... | true = refl
+    ... | false = Data.Empty.⊥-elim (contradiction
+      (Any.any⁺ (λ q → bad q ω) (lose (covered t L size) (subst Data.Bool.Base.T (sym (trans (cong (λ z → not z ∧ In t ω) good) inω)) tt))) safeω)
+
+    suffix-sound : ∀ t ω → length t ≤ L → safe ω ≡ true → In t ω ≡ true → good-suffixes b t ≡ true
+    suffix-sound [] ω size ok hit = bad-absent [] ω size ok hit
+    suffix-sound (e ∷ t) ω size ok hit with inE e ω in head-hit | In t ω in tail-hit
+    ... | true | true = cong₂ _∧_ (bad-absent (e ∷ t) ω size ok (trans (cong₂ _∧_ head-hit tail-hit) refl))
+      (suffix-sound t ω (N.≤-trans (N.n≤1+n (length t)) size) ok tail-hit)
+    ... | false | _ with () ← hit
+    ... | true | false with () ← hit
+
+  module Result = GoodCoreBound safe L b suffix-sound
