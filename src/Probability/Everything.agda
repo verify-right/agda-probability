@@ -20,6 +20,7 @@ import Probability.Examples
 import Probability.FactorialMoments
 import Probability.FailureCount
 import Probability.Finite
+import Probability.FirstFailure
 import Probability.FixedWeight
 import Probability.Floyd
 import Probability.FloydLemire
