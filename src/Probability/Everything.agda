@@ -75,3 +75,5 @@ import Probability.WordSums
 import Probability.RandomOracleExample
 import Probability.AdjacentShells
 import Probability.ReliabilityTails
+
+import Probability.DifferenceShell
