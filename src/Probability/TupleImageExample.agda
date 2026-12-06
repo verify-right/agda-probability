@@ -9,7 +9,7 @@ open import Data.Product.Base using (Σ; _×_; _,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Probability.Finite using (bool; Finite; product)
 open import Probability.FixedWeight using (count)
-open import Probability.TupleImages using (valid; module Bound; module Enumerated)
+open import Probability.TupleImages using (valid; valid-at; module Bound; module Enumerated)
 
 q : Fin 2 → Bool → Bool
 q zero _ = true
@@ -20,6 +20,9 @@ module B = Bound bool bool 2 q parity (λ b → b)
 
 covered : ∀ b → b ≡ true → Σ (Vec Bool 2) (λ xs → valid q xs ≡ true × parity xs ≡ b)
 covered true refl = (true ∷ false ∷ []) , refl , refl
+
+second-valid : q (suc zero) false ≡ true
+second-valid = valid-at q (true ∷ false ∷ []) refl (suc zero)
 
 example : count (λ b → b) (Finite.elements bool) ≤
   product bool (λ i → count (q i) (Finite.elements bool))

@@ -17,6 +17,16 @@ valid : ∀ {A : Set} {k} → (Fin k → A → Bool) → Vec A k → Bool
 valid {k = zero} q [] = true
 valid {k = suc k} q (x ∷ xs) = q F.zero x ∧ valid (q ∘ F.suc) xs
 
+-- A valid tuple satisfies the constraint at each position.
+valid-at : ∀ {A : Set} {k} (q : Fin k → A → Bool) (xs : Vec A k) →
+  valid q xs ≡ true → ∀ i → q i (lookup xs i) ≡ true
+valid-at {k = suc k} q (x ∷ xs) ok F.zero with q F.zero x in e
+... | true = refl
+... | false with () ← ok
+valid-at {k = suc k} q (x ∷ xs) ok (F.suc i) with q F.zero x in e
+... | true = valid-at (q ∘ F.suc) xs ok i
+... | false with () ← ok
+
 indicator-product : ∀ {A : Set} (FA : Finite (P.setoid A)) {k} (q : Fin k → A → Bool) (xs : Vec A k) →
   (if valid q xs then 1 else 0) ≡ product FA (λ i → if q i (lookup xs i) then 1 else 0)
 indicator-product FA {k = zero} q [] = refl
