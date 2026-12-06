@@ -5,6 +5,7 @@
 module Probability.Conditional where
 
 open import Data.Fin.Base using (Fin)
+import Data.Nat.Base
 open import Data.Fin.Properties using (_≟_)
 open import Data.Bool.Base using (Bool; _∧_)
 import Data.Bool.Properties as BP
@@ -98,3 +99,50 @@ tower : ∀ {n K} (w : Weights n) (f : Fin n → ℚ) (part : Fin n → Fin K) �
   E w f ≡ sum (λ k → expect-given w f part k {{nz k}} ℚ.* Pr w (block part k))
 tower {K = K} w f part nz = trans (total-expectation w f part)
   (sum-cong-≋ {K} (λ k → sym (expect-given-mul w f part k {{nz k}})))
+
+-- Conditioning a uniform finite law cancels the ambient sample-space size.
+-- The nonzero assumption is exactly the one required by `given`.
+uniform-given-count : ∀ n (A B : Fin (Data.Nat.Base.suc n) → Bool)
+  .{{nz : NonZero (Pr (weights (uniform n)) B)}} →
+  given (weights (uniform n)) A B ℚ.* ofℕ (count B) ≡
+  ofℕ (count (λ i → A i ∧ B i))
+uniform-given-count n A B {{nz}} = cancel (trans (rearrange u g b)
+  (trans (cong (g ℚ.*_) (sym (uniform-Pr n B)))
+    (trans (given-mul (weights (uniform n)) A B {{nz}}) (uniform-Pr n (λ i → A i ∧ B i)))))
+  where
+  open import Data.Rational.Tactic.RingSolver using (solve-∀)
+  q = ofℕ (Data.Nat.Base.suc n)
+  q-nz = QP.pos⇒nonZero q {{ofℕ-suc-positive n}}
+  u = 1/_ q {{q-nz}}
+  g = given (weights (uniform n)) A B {{nz}}
+  b = ofℕ (count B)
+  rearrange : ∀ x y z → x ℚ.* (y ℚ.* z) ≡ y ℚ.* (x ℚ.* z)
+  rearrange = solve-∀
+  remove : ∀ x → q ℚ.* (u ℚ.* x) ≡ x
+  remove x = trans (sym (QP.*-assoc q u x))
+    (trans (cong (ℚ._* x) (QP.*-inverseʳ q {{q-nz}})) (QP.*-identityˡ x))
+  cancel : ∀ {x y} → u ℚ.* x ≡ u ℚ.* y → x ≡ y
+  cancel {x} {y} eq = trans (sym (remove x)) (trans (cong (q ℚ.*_) eq) (remove y))
+
+module UniformCountExample where
+  open import Data.Fin.Base using (zero; suc)
+  open import Data.Bool.Base using (true; false)
+  open import Data.Rational.Base using (_/_)
+  open import Data.Integer.Base using (+_)
+
+  A B : Fin 4 → Bool
+  A zero = true
+  A (suc zero) = false
+  A (suc (suc zero)) = false
+  A (suc (suc (suc zero))) = false
+  B zero = true
+  B (suc zero) = true
+  B (suc (suc zero)) = true
+  B (suc (suc (suc zero))) = false
+
+  example : given (weights (uniform 3)) A B ≡ (+ 1 / 3)
+  example = refl
+
+  counted : given (weights (uniform 3)) A B ℚ.* ofℕ (count B) ≡
+    ofℕ (count (λ i → A i ∧ B i))
+  counted = uniform-given-count 3 A B

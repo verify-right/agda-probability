@@ -55,3 +55,9 @@ four-position examples have counts 2 and 1 respectively.
 `absent-any-total` counts the conditioning event for an absent coordinate as
 `C(n,r)`, matching the tail count. In the example the absent-coordinate odd
 count is 1 and its conditioning count is 3.
+
+For a uniform law on a nonempty finite space, `Conditional.uniform-given-count`
+proves `Pr[A | B] · |B| = |A ∩ B|` when `Pr[B]` is nonzero. The ambient
+space size cancels, so the identity applies directly once an enumeration
+connects the event counts to the word counts above. A four-outcome example
+computes `Pr[A | B] = 1/3`.
