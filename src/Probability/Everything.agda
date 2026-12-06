@@ -93,3 +93,5 @@ import Probability.SharedCoins
 import Probability.IncidenceBound
 
 import Probability.SubsetSelection
+
+import Probability.IncidenceSelection
