@@ -113,11 +113,10 @@ count-absent d (x ∷ xs) ¬any with d x
 ... | yes p = ⊥-elim (¬any (here p))
 ... | no _ = count-absent d xs (¬any ∘ there)
 
-private
-  count-present : ∀ {a} {A : Set} {X : A → Set a} (d : ∀ x → Dec (X x)) xs {n} → count (λ x → does (d x)) xs ≡ suc n → Any X xs
-  count-present d (x ∷ xs) e with d x
-  ... | yes p = here p
-  ... | no _ = there (count-present d xs e)
+count-present : ∀ {a} {A : Set} {X : A → Set a} (d : ∀ x → Dec (X x)) xs {n} → count (λ x → does (d x)) xs ≡ suc n → Any X xs
+count-present d (x ∷ xs) e with d x
+... | yes p = here p
+... | no _ = there (count-present d xs e)
 
 lookup-all : ∀ {a b} {A : Set} {X : A → Set a} {Y : A → Set b} {xs} → All X xs → Any Y xs → Σ A (λ x → X x × Y x)
 lookup-all (px ∷ _) (here py) = _ , px , py
