@@ -32,3 +32,13 @@ coordinate to the first position with a transposition, using invariance of
 word counts under coordinate permutations. It gives the same explicit
 histogram for any selected coordinate in the mask. Its four-position
 example forces the second coordinate and checks numerator 2.
+
+`FilteredParity.partition` gives a separate, exact partition for a filtered
+bit modeled as `success XOR noise`: it is one either when success holds and
+noise is zero, or when success fails and noise is one. `conditional` rewrites
+the two joint masses as conditional probabilities times their conditioning
+masses. It requires both conditioning masses to be nonzero and does not
+require independence. This is the finite algebra behind equation (3) of the
+paper; applying it to a particular decoder still requires proving that the
+decoder's output has the modeled form. The checked example uses perfectly
+anticorrelated bits to show that the identity does not rely on independence.
