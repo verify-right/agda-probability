@@ -67,6 +67,14 @@ example computes the three probabilities and the expectation above directly
 from the word counts. `Sample.expectation` expresses any rational function
 of the overlap as a normalized sum against those same counts.
 
+For a shift by `t` positions, `inverse-numerator-general` separates the
+first `t` terms from Vandermonde's sum. `shifted-absorption` counts nested
+subsets in two orders: choosing `t+j` elements and then `t` of them gives
+the same count as choosing `t` first and then `j` of the remaining `a`.
+For example, `C(4,3) C(3,2) = C(4,2) C(2,1) = 12`. These identities
+provide the numerator and denominator-clearing steps for higher reciprocal
+moments; those normalized formulas are not yet proved.
+
 **Exercise.** Compute `E[C(X, 2)]` for a uniform three-subset of six positions
 when three positions are marked. Check the answer by choosing the marked pair
 first.
