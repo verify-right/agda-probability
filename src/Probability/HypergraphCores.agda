@@ -26,6 +26,7 @@ import Probability.SeedMoment as S
 import Data.List.Membership.Propositional
 import Probability.Finite as F
 import Probability.FiniteCardinality as FC
+import Probability.WeightShells as Shells
 
 module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
   (μ : Vector n → ℕ) (a : E → ℕ) (Vtx : E → Vector n) where
@@ -127,6 +128,12 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
         (N.≤-reflexive (weight-cong (V.lookup∘tabulate (J.⋃ (map Vtx t)))))
         (N.≤-trans (union-weight-bound d t (edges-bounded t)) (N.*-monoˡ-≤ d len))))
 
+    -- Count the bounded supports by their exact Hamming-weight shells.
+    support-binomial-bound : ∀ d → (∀ e → weight (Vtx e) ≤ d) →
+      length Representatives.representatives ≤ Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d)
+    support-binomial-bound d edge-bound = N.≤-trans (support-bounded-count d edge-bound)
+      (N.≤-reflexive (Shells.vector-bounded-count n (L * d)))
+
     -- Each retained union is a different Boolean vector of length n.
     support-count : length Representatives.representatives ≤ 2 ^ n
     support-count = N.≤-trans
@@ -153,3 +160,5 @@ module Example where
   two-distinct-supports = refl
   bounded-example : length C.Representatives.representatives ≤ 2
   bounded-example = C.support-bounded-count 1 (λ _ → N.≤-refl)
+  binomial-example : length C.Representatives.representatives ≤ 2
+  binomial-example = C.support-binomial-bound 1 (λ _ → N.≤-refl)

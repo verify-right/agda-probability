@@ -58,5 +58,5 @@ If each edge in a tuple has at most `d` vertices,
 `Core.Bound.support-bounded-count` combines these results: when every edge
 has at most `d` vertices, it bounds the number of retained unions by the
 number of Boolean vectors of weight at most `L · d`. The one-vertex example
-checks a bound of two. Expressing that vector count as a binomial sum is a
-separate identity.
+checks a bound of two. `WeightShells.vector-bounded-count` proves that this
+count is `Σ_{j≤L·d} C(n,j)`, giving `Core.Bound.support-binomial-bound`.
