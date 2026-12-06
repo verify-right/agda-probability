@@ -67,3 +67,4 @@ import Probability.Weights
 import Probability.WordMoments
 import Probability.XorKernel
 import Probability.WordSums
+import Probability.RandomOracleExample

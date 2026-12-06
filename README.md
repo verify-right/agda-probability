@@ -193,7 +193,9 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
-[Probability/Quantifiers.agda](src/Probability/Quantifiers.agda): for a failure probability $p(k,m)$ over finite uniform keys and messages, $E_kE_m p\le\max_m E_k p\le E_k\max_m p$ (`average≤max-average`, `max-average≤average-max`), both strict in small examples. HQC v5.1 Definition 6.2.1 and Theorem 6.4 use the largest quantity.
+## Adaptive random-oracle search
+
+[Probability/RandomOracle.agda](src/Probability/RandomOracle.agda) bounds adaptive search against a lazily sampled random function. A strategy is a finite decision tree of queries ending in an output label; a fresh query draws its answer uniformly from a list `ys`, a repeated query returns the stored answer. If every label accepts at most $a$ answers, the tapes on which some fresh queried or output label accepts number at most $(\mathrm{depth}+1)\,a\,|ys|^e$ out of $|ys|^{e+1}$ (`search-bound`): probability at most $(Q+1)a/|ys|$ for $Q$ queries. This is the lazy-sampling form of `PQSB.Strategy.search_bound` (PQSB, `pqsb-lean/PQSB/Search.lean`); it is a classical random-oracle statement. [RandomOracleExample.agda](src/Probability/RandomOracleExample.agda): 37 of 64 tapes, bound 48.
 
 ## Provenance
 
