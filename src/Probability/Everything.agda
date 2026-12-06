@@ -36,6 +36,8 @@ import Probability.Joint
 import Probability.Injective
 import Probability.JointInclusion
 import Probability.Krawtchouk
+import Probability.LazySampling
+import Probability.LazySamplingExample
 import Probability.Lemire
 import Probability.Majorant
 import Probability.ListTotals
@@ -67,3 +69,4 @@ import Probability.Weights
 import Probability.WordMoments
 import Probability.XorKernel
 import Probability.WordSums
+import Probability.RandomOracleExample
