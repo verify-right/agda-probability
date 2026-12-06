@@ -2,14 +2,14 @@
 -- Finite hypergraph core representatives by support-union equality.
 module Probability.HypergraphCores where
 
-open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _^_)
+open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _^_; _*_)
 import Data.Nat.Properties as N
 open import Data.Bool.Base using (Bool; true; not; _∧_; _∨_)
 import Data.Bool.Properties as B
 open import Data.Fin.Base using (zero; suc)
 open import Data.List.Base using (List; []; _∷_; map; length)
 import Data.List.Properties as ListProperties
-open import Data.List.Relation.Unary.All using (All)
+open import Data.List.Relation.Unary.All as All using (All)
 import Data.List.Relation.Unary.All.Properties as AllProperties
 open import Data.Vec.Base using (Vec; tabulate; lookup)
 import Data.Vec.Properties as V
@@ -20,7 +20,7 @@ import Data.List.Relation.Unary.Unique.Setoid.Properties as UniqueProperties
 import Relation.Binary.PropositionalEquality as Equality
 open import Relation.Nullary using (Dec)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
-open import Probability.FixedWeight using (Vector; tail)
+open import Probability.FixedWeight using (Vector; tail; weight)
 import Probability.JointInclusion as J
 import Probability.SeedMoment as S
 import Data.List.Membership.Propositional
@@ -69,6 +69,18 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
   support-sound : ∀ t u → t ≈ u → ∀ v → M.In t v ≡ M.In u v
   support-sound t u eq v = trans (in-union t v)
     (trans (sub-cong _ _ v (support-point t u eq)) (sym (in-union u v)))
+
+  empty-weight : ∀ m → weight (J.∅ {m}) ≡ 0
+  empty-weight zero = refl
+  empty-weight (suc m) = empty-weight m
+
+  -- A tuple of k edges of size at most d has a union of size at most k·d.
+  union-weight-bound : ∀ d t → All (λ e → weight (Vtx e) ≤ d) t →
+    weight (J.⋃ (map Vtx t)) ≤ length t * d
+  union-weight-bound d [] All.[] = N.≤-reflexive (empty-weight n)
+  union-weight-bound d (e ∷ t) (head All.∷ rest) = N.≤-trans
+    (J.weight-union-bound (Vtx e) (J.⋃ (map Vtx t)))
+    (N.+-mono-≤ head (union-weight-bound d t rest))
 
   module Bound (listed : ∀ e → e Data.List.Membership.Propositional.∈ edges) (L b : ℕ) where
     module EB = M.EnumeratedCores listed L b

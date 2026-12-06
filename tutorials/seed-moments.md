@@ -51,3 +51,7 @@ The bound holds for every edge family; smaller bounds can use edge sizes.
 Boolean property: its bound counts only the support vectors with that
 property. It derives from the general finite-setoid theorem
 `FiniteCardinality.Bound.unique-filter-size`.
+If each edge in a tuple has at most `d` vertices,
+`HypergraphCores.Core.union-weight-bound` bounds its support union by
+`length tuple · d`. It reuses the union/intersection identity exposed as
+`JointInclusion.weight-union-intersection`.

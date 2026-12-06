@@ -319,6 +319,16 @@ private
   ... | false | true  | ih = trans (cong suc ih) (sym (NP.+-suc _ _))
   ... | false | false | ih = ih
 
+-- Inclusion-exclusion for the sizes of two finite supports.
+weight-union-intersection : ∀ {n} (u v : Vector n) →
+  weight (u ∪ v) + weight (λ i → u i ∧ v i) ≡ weight u + weight v
+weight-union-intersection = ∨-∧
+
+-- A union has at most the sum of its members' sizes.
+weight-union-bound : ∀ {n} (u v : Vector n) → weight (u ∪ v) ≤ weight u + weight v
+weight-union-bound u v = NP.≤-trans (NP.m≤m+n (weight (u ∪ v)) (weight (λ i → u i ∧ v i)))
+  (NP.≤-reflexive (weight-union-intersection u v))
+
 -- |A ∩ {p}| = [p ∈ A].
 common-pt : ∀ {n} (p : Fin n) (A : Vector n) → common (pt p) A ≡ ind′ (A p)
 common-pt {suc n} zero A with A zero
