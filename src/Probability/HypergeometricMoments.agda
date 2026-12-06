@@ -7,6 +7,7 @@ module Probability.HypergeometricMoments where
 open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; _<_; _≡ᵇ_; z≤n; s≤s)
 import Data.Nat.Properties as N
 open import Data.Bool.Base using (if_then_else_)
+import Data.Sum.Base
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Probability.FixedWeight using (Vector; weight; zeros; common; vectors; choose; total; upto; upto-shift-zero; upto-suc-shift; weighted-overlap)
@@ -77,6 +78,16 @@ overlap-binomial-moment-n : ∀ {n} (A : Vector n) k r → k ≤ weight A →
 overlap-binomial-moment-n {n} A k r le = trans (overlap-binomial-moment A k r)
   (cong (λ z → choose (weight A) k * choose z r)
     (trans (sym (N.+-∸-comm (zeros A) le)) (cong (_∸ k) (weight-zeros A))))
+
+-- If k exceeds |A|, both sides vanish; no size hypothesis is needed.
+overlap-binomial-moment-general : ∀ {n} (A : Vector n) k r →
+  total (λ v → if weight v ≡ᵇ (k + r) then choose (common A v) k else 0) (vectors n) ≡
+  choose (weight A) k * choose (n ∸ k) r
+overlap-binomial-moment-general {n} A k r with N.≤-<-connex k (weight A)
+... | Data.Sum.Base.inj₁ le = overlap-binomial-moment-n A k r le
+... | Data.Sum.Base.inj₂ lt = trans (overlap-binomial-moment A k r)
+  (trans (cong (_* choose ((weight A ∸ k) + zeros A) r) (choose-above (weight A) k lt))
+    (sym (cong (_* choose (n ∸ k) r) (choose-above (weight A) k lt))))
 
 -- Among the six 2-subsets of four coordinates, the overlap with a fixed
 -- 2-subset has total 0 + 4·1 + 1·2 = 6.
