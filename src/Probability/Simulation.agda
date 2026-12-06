@@ -204,3 +204,26 @@ product-domination real₁ ref₁ real₂ ref₂ c₁ c₂ D₁ D₂ R₁ R₂ d
   re = solve-∀
   re′ : ∀ c f d c′ f′ d′ → (c * f * d) * (c′ * f′ * d′) ≡ (c * c′) * (f * f′) * (d * d′)
   re′ = solve-∀
+
+-- Conditioning on an event F. Restricted to F, the laws have totals
+-- Pr real F and Pr ref F. If real is dominated by c and F is not much
+-- rarer under real than under ref, Pr ref F · D ≤ c₀ · Pr real F · R, then
+-- the conditional laws satisfy domination with factor c·c₀:
+--   real x · Pr ref F · (R·D) ≤ c·c₀ · ref x · Pr real F · (R·D)
+-- (`condition-domination`); cancel R·D > 0 to apply `transfer-mult` to
+-- the conditional laws. Without the lower bound on Pr real F no factor
+-- exists: conditioning on an event the real law almost never hits can
+-- make it arbitrarily different from the conditioned reference.
+module _ {X : Set} (xs : List X) where
+  condition-domination : ∀ (real ref : X → ℕ) c c₀ D R (F : X → Bool) →
+    (∀ x → real x * R ≤ c * ref x * D) →
+    Pr xs ref F * D ≤ c₀ * Pr xs real F * R →
+    ∀ x → real x * Pr xs ref F * (R * D) ≤ (c * c₀) * (ref x * Pr xs real F) * (R * D)
+  condition-domination real ref c c₀ D R F dom low x =
+    NP.≤-trans (NP.≤-reflexive (re (real x) (Pr xs ref F) R D))
+      (NP.≤-trans (NP.*-mono-≤ (dom x) low) (NP.≤-reflexive (re′ c (ref x) D c₀ (Pr xs real F) R)))
+    where
+    re : ∀ a p r d → a * p * (r * d) ≡ (a * r) * (p * d)
+    re = solve-∀
+    re′ : ∀ c f d c₀ q r → (c * f * d) * (c₀ * q * r) ≡ (c * c₀) * (f * q) * (r * d)
+    re′ = solve-∀
