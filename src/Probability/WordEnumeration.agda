@@ -36,3 +36,20 @@ weight-count n w = trans (count-total _ (Finite.elements (vectors≡ bool n)))
 
 example : count (λ v → weight (lookup v) ≡ᵇ 2) (Finite.elements (vectors≡ bool 4)) ≡ 6
 example = weight-count 4 2
+
+open import Data.Nat.Base using (_≤_; z≤n; s≤s)
+open import Data.Vec.Base using ([]; _∷_)
+
+-- A canonical word with w leading ones exists whenever w ≤ n.
+fixed-vector : ∀ n w → w ≤ n → Vec Bool n
+fixed-vector zero zero le = []
+fixed-vector (suc n) zero le = false ∷ fixed-vector n zero z≤n
+fixed-vector (suc n) (suc w) (s≤s le) = true ∷ fixed-vector n w le
+
+fixed-vector-weight : ∀ n w (le : w ≤ n) → weight (lookup (fixed-vector n w le)) ≡ w
+fixed-vector-weight zero zero le = refl
+fixed-vector-weight (suc n) zero le = fixed-vector-weight n zero z≤n
+fixed-vector-weight (suc n) (suc w) (s≤s le) = cong suc (fixed-vector-weight n w le)
+
+fixed-example : fixed-vector 4 2 (s≤s (s≤s z≤n)) ≡ true ∷ true ∷ false ∷ false ∷ []
+fixed-example = refl

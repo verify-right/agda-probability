@@ -38,6 +38,9 @@ of Boolean vectors to the existing enumeration of functional words, for any
 observation that respects pointwise equality. Its `weight-count` corollary
 therefore reuses the established fixed-weight count `C(n,w)` for vector
 inputs. For example, there are six weight-two vectors of length four.
+`fixed-vector` constructs a vector with `w` leading ones whenever `w ≤ n`;
+`fixed-vector-weight` verifies its weight. At `n = 4` and `w = 2`, it
+computes to `1100`.
 
 As an exercise, replace parity by the first bit. Which two output values
 occur, and what changes in the preimage proof?
