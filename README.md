@@ -111,6 +111,8 @@ The Lean counterparts are `PMF.given` and `pr_mul_real_given` in `QL.Prob.Laws.G
 
 [Probability/FactorialInversion.agda](src/Probability/FactorialInversion.agda) inverts binomial moments with finitely many terms. Let $T(N,j,r)=\sum_{i\le r}(-1)^i\binom{j+i}j\binom N{j+i}$. Pointwise, $(-1)^r\,(T(N,j,r)-[N=j])\ge0$ (`sign`), with equality once $N-j\le r$ (`inversion`). Over any finite weighted list, `Moments.galambos` replaces $\binom N{j+i}$ by $S_{j+i}=E\binom N{j+i}$: the truncations bound $\Pr[N=j]$ from above for even $r$ and from below for odd $r$ (Bonferroni–Galambos; Galambos and Simonelli, *Bonferroni-type Inequalities with Applications*, 1996, §1.4), exactly once $r\ge\max N-j$ (`Moments.moment-inversion`). The proof uses $\binom N{j+i}\binom{j+i}j=\binom Nj\binom{N-j}i$ (`subsets`) and $\sum_{i\le r}(-1)^i\binom{m+1}i=(-1)^r\binom mr$ (`alternating`).
 
+[Probability/Majorant.agda](src/Probability/Majorant.agda) checks polynomial majorants in the binomial-moment basis. A certificate is a list of integers $a_k$, signs allowed, with $Q(N)=\sum_ka_k\binom Nk$. If `check` confirms $[t\le N]\le Q(N)$ for $N=0,\dots,J$, then for any finite law with $N\le J$, $\Pr[N\ge t]\le\sum_ka_kS_k$ with $S_k=E\binom Nk$ (`Law.tail-bound`). This is the univariate finite case of the dual bound of Bertsimas and Popescu (SIAM J. Optim. 15(3), 2005). The coefficients may come from external optimization; only the check is trusted.
+
 The events may be arbitrarily dependent. For $k=1$ this is the first-moment bound; larger $k$ needs bounds on $k$-wise joint events. [Probability/Examples.agda](src/Probability/Examples.agda) checks $E[\binom N2]=6$ for the popcount of a uniform 3-bit word.
 
 ## Parities

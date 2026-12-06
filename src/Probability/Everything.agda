@@ -31,6 +31,7 @@ import Probability.Joint
 import Probability.JointInclusion
 import Probability.Krawtchouk
 import Probability.Lemire
+import Probability.Majorant
 import Probability.ListTotals
 import Probability.MixedEnergyExample
 import Probability.Order
