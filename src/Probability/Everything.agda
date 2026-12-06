@@ -99,3 +99,4 @@ import Probability.IncidenceSelection
 import Probability.HypergeometricInverse
 
 import Probability.HypergeometricExpectation
+import Probability.HypergeometricSampling

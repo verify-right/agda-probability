@@ -13,15 +13,14 @@ open import Probability.FixedWeight using (choose)
 open import Probability.Rational using (ofℕ; Distribution; weights; E; sum; sum-cong-≋; *-distribˡ-sum)
 open import Probability.HypergeometricInverse using (upTo; reciprocal; shell-positive; inverse-moment-upper-valid)
 
-private
-  shift : ∀ (f : ℕ → ℚ) r → upTo f (suc r) ≡ f zero Q.+ upTo (λ j → f (suc j)) r
-  shift f zero = refl
-  shift f (suc r) = trans (cong (Q._+ f (suc (suc r))) (shift f r))
-    (QP.+-assoc (f zero) (upTo (λ j → f (suc j)) r) (f (suc (suc r))))
+shift : ∀ (f : ℕ → ℚ) r → upTo f (suc r) ≡ f zero Q.+ upTo (λ j → f (suc j)) r
+shift f zero = refl
+shift f (suc r) = trans (cong (Q._+ f (suc (suc r))) (shift f r))
+  (QP.+-assoc (f zero) (upTo (λ j → f (suc j)) r) (f (suc (suc r))))
 
-  fin-sum : ∀ r (f : ℕ → ℚ) → sum {suc r} (λ i → f (toℕ i)) ≡ upTo f r
-  fin-sum zero f = QP.+-identityʳ (f zero)
-  fin-sum (suc r) f = trans (cong (f zero Q.+_) (fin-sum r (λ j → f (suc j)))) (sym (shift f r))
+fin-sum : ∀ r (f : ℕ → ℚ) → sum {suc r} (λ i → f (toℕ i)) ≡ upTo f r
+fin-sum zero f = QP.+-identityʳ (f zero)
+fin-sum (suc r) f = trans (cong (f zero Q.+_) (fin-sum r (λ j → f (suc j)))) (sym (shift f r))
 
 -- If the weights of an existing finite distribution have the overlap
 -- histogram, its expectation is the normalized histogram sum.

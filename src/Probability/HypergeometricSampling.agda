@@ -1,0 +1,83 @@
+{-# OPTIONS --safe --without-K #-}
+-- The overlap law of a uniformly sampled fixed-weight binary word.
+-- Inverse-moment bound: Filmus, O'Donnell and Wu, Lemma 3,
+-- https://arxiv.org/abs/1809.03546.
+module Probability.HypergeometricSampling where
+
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_)
+open import Data.Fin.Base using (Fin; toℕ)
+import Data.Fin.Properties as FP
+open import Data.Rational.Base as Q using (ℚ; 1/_; nonNegative)
+import Data.Rational.Properties as QP
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; subst)
+open import Probability.FixedWeight using (Vector; weight; zeros; vectors; count; Event; choose; upto; overlap-count; overlap-vandermonde)
+open import Probability.Rational using (ofℕ; ofℕ-nonneg; Distribution; weights; E; sum; sum-cong-≋; *-distribˡ-sum)
+open import Probability.HypergeometricInverse using (ofℕ-add; ofℕ-mul; upTo; reciprocal; shell-positive)
+open import Probability.HypergeometricExpectation using (fin-sum; upper)
+open import Probability.WordMoments using (weight-zeros)
+
+module Sample {n : ℕ} (A : Vector n) (r : ℕ) (valid : r ≤ n) where
+  valid′ : r ≤ weight A + zeros A
+  valid′ = subst (r ≤_) (sym (weight-zeros A)) valid
+  total-count = choose (weight A + zeros A) r
+  positive = shell-positive (weight A + zeros A) r valid′
+  nz = QP.pos⇒nonZero (ofℕ total-count) {{positive}}
+  inverse = 1/_ (ofℕ total-count) {{nz}}
+  raw : ℕ → ℕ
+  raw j = count (Event A r j) (vectors n)
+  mass : Fin (suc r) → ℚ
+  mass j = inverse Q.* ofℕ (raw (toℕ j))
+
+  raw-entry : ∀ (j : Fin (suc r)) → raw (toℕ j) ≡
+    choose (weight A) (toℕ j) * choose (zeros A) (r ∸ toℕ j)
+  raw-entry j = overlap-count A r (toℕ j) (FP.toℕ≤pred[n] j)
+
+  histogram : ∀ j → mass j ≡ inverse Q.*
+    (ofℕ (choose (weight A) (toℕ j)) Q.* ofℕ (choose (zeros A) (r ∸ toℕ j)))
+  histogram j = cong (inverse Q.*_) (trans (cong ofℕ (raw-entry j)) (ofℕ-mul (choose (weight A) (toℕ j)) (choose (zeros A) (r ∸ toℕ j))))
+
+  nonnegative : ∀ j → Q.0ℚ Q.≤ mass j
+  nonnegative j = QP.nonNegative⁻¹ _ {{QP.nonNeg*nonNeg⇒nonNeg inverse
+    {{QP.pos⇒nonNeg inverse {{QP.1/pos⇒pos (ofℕ total-count) {{positive}}}}}}
+    (ofℕ (raw (toℕ j))) {{nonNegative (ofℕ-nonneg (raw (toℕ j)))}}}}
+
+  nat-to-rational : ∀ (f : ℕ → ℕ) t → upTo (λ j → ofℕ (f j)) t ≡ ofℕ (upto f t)
+  nat-to-rational f zero = refl
+  nat-to-rational f (suc t) = trans (cong (Q._+ ofℕ (f (suc t))) (nat-to-rational f t)) (sym (ofℕ-add (upto f t) (f (suc t))))
+
+  normalized-sum : sum {suc r} mass ≡ Q.1ℚ
+  normalized-sum = trans (sym (*-distribˡ-sum {suc r} inverse (λ j → ofℕ (raw (toℕ j)))))
+    (trans (cong (inverse Q.*_) (trans (sum-cong-≋ {suc r} (λ j → cong ofℕ (raw-entry j)))
+      (trans (fin-sum r (λ j → ofℕ (h j))) (trans (nat-to-rational h r) (cong ofℕ (trans (overlap-vandermonde A r) (cong (λ z → choose z r) (sym (weight-zeros A)))))))))
+      (QP.*-inverseˡ (ofℕ total-count) {{nz}}))
+    where h = λ j → choose (weight A) j * choose (zeros A) (r ∸ j)
+
+  distribution : Distribution (suc r)
+  distribution = record { weights = mass; nonneg = nonnegative; normalized = norm }
+    where
+    norm = trans (sum-cong-≋ {suc r} (λ j → QP.*-identityʳ (mass j))) normalized-sum
+
+  inverse-bound : E (weights distribution) (λ j → reciprocal (toℕ j)) Q.≤
+    ofℕ (suc n) Q.* reciprocal r Q.* reciprocal (weight A)
+  inverse-bound = subst (λ z → E (weights distribution) (λ j → reciprocal (toℕ j)) Q.≤ ofℕ (suc z) Q.* reciprocal r Q.* reciprocal (weight A))
+    (weight-zeros A) (upper (weight A) (zeros A) r valid′ distribution histogram)
+
+module Example where
+  open import Data.Bool.Base using (true; false)
+  open import Data.Nat.Base using (z≤n; s≤s)
+  open import Data.Integer.Base using (+_)
+  open import Data.Rational.Base using (_/_)
+  open import Probability.FixedWeight using (cons)
+  import Data.Fin.Base as F
+
+  A : Vector 4
+  A = cons true (cons true (cons false (cons false (λ ()))))
+  module S = Sample A 2 (s≤s (s≤s z≤n))
+  zero-overlap : S.mass F.zero ≡ + 1 / 6
+  zero-overlap = refl
+  one-overlap : S.mass (F.suc F.zero) ≡ + 2 / 3
+  one-overlap = refl
+  two-overlap : S.mass (F.suc (F.suc F.zero)) ≡ + 1 / 6
+  two-overlap = refl
+  checked-mean : E (weights S.distribution) (λ j → reciprocal (toℕ j)) ≡ + 5 / 9
+  checked-mean = refl
