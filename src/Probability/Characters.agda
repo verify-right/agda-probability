@@ -80,7 +80,7 @@ xor-character p q (x ∷ xs) ys =
 -- Moments of the weight of a random word.
 
 open import Probability.FixedWeight using (count-total; total-cong)
-open import Probability.WordMoments using (pair-count; weight-sum; weight-square; total-sum)
+open import Probability.WordMoments using (pair-count; weight-sum; weight-square; total-sum; by-coordinates; by-pairs)
 import Algebra.Properties.Semiring.Sum NP.+-*-semiring as ΣN
 import Algebra.Properties.Semiring.Sum ZP.+-*-semiring as ΣZ
 
@@ -124,17 +124,6 @@ private
   sum-pos {suc n} g = trans (ZP.pos-+ (g Data.Fin.Base.zero) _) (cong (λ u → + g Data.Fin.Base.zero + u) (sum-pos (λ i → g (Data.Fin.Base.suc i))))
     where import Data.Fin.Base
 
-  -- Σ_x |f x| = Σ_i #{f_i}, Σ_x |f x|² = Σ_i Σ_j #{f_i ∧ f_j}.
-  by-coordinates : ∀ {A : Set} {n} (f : A → Vector n) xs → total (λ x → weight (f x)) xs ≡ ΣN.sum (λ i → count (λ x → f x i) xs)
-  by-coordinates f xs = trans (total-cong (λ x → weight-sum (f x)) xs)
-    (trans (total-sum (λ x i → if f x i then 1 else 0) xs) (ΣN.sum-cong-≗ (λ i → sym (count-total (λ x → f x i) xs))))
-
-  by-pairs : ∀ {A : Set} {n} (f : A → Vector n) xs →
-    total (λ x → weight (f x) ℕ.* weight (f x)) xs ≡ ΣN.sum (λ i → ΣN.sum (λ j → count (λ x → f x i ∧ f x j) xs))
-  by-pairs {n = n} f xs = trans (total-cong (λ x → weight-square (f x)) xs)
-    (trans (total-sum (λ x i → ΣN.sum {n} (λ j → if f x i ∧ f x j then 1 else 0)) xs)
-      (ΣN.sum-cong-≗ (λ i → trans (total-sum (λ x j → if f x i ∧ f x j then 1 else 0) xs)
-        (ΣN.sum-cong-≗ (λ j → sym (count-total (λ x → f x i ∧ f x j) xs))))))
 
 -- 2·Σ_x |f x| = Σ_i (#xs − χ(f_i)).
 first-character : ∀ {A : Set} {n} (f : A → Vector n) xs →
