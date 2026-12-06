@@ -210,6 +210,61 @@ module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ →
       shape : ∀ m w → m * (1 * (w * 1)) ≡ w * 1 * (m * 1)
       shape = solve-∀
 
+  -- The final factor needs goodness only for its tail of length L.
+  -- This permits excluding bad cores only up to L, even for moment L+1.
+  top-moment :
+    (top-local : ∀ t → Free t ≡ true → length t ≡ L →
+       total (λ e → a e * P (e ∷ t)) edges ≤ β L * P t) →
+    mass (λ ω → bit (N ω) * X ω ^ suc L) ≤ β L * Z L
+  top-moment top-local = begin
+    mass (λ ω → bit (N ω) * X ω ^ suc L)
+      ≡⟨ total-cong (λ ω → cong (λ z → μ ω * (bit (N ω) * z)) (power (suc L) ω)) outcomes ⟩
+    total (λ ω → μ ω * (bit (N ω) * total (λ t → weightT t * bit (In t ω)) (tuples (suc L)))) outcomes
+      ≡⟨ total-cong (λ ω → cong (λ z → μ ω * (bit (N ω) * z)) (tuples-suc (λ t → weightT t * bit (In t ω)) L)) outcomes ⟩
+    total (λ ω → μ ω * (bit (N ω) * total (λ e → total (λ t → weightT (e ∷ t) * bit (In (e ∷ t) ω)) (tuples L)) edges)) outcomes
+      ≡⟨ total-cong (λ ω → trans (cong (μ ω *_) (sym (total-scale (bit (N ω)) _ edges))) (sym (total-scale (μ ω) _ edges))) outcomes ⟩
+    total (λ ω → total (λ e → μ ω * (bit (N ω) * total (λ t → weightT (e ∷ t) * bit (In (e ∷ t) ω)) (tuples L))) edges) outcomes
+      ≡⟨ total-swap _ outcomes edges ⟩
+    total (λ e → total (λ ω → μ ω * (bit (N ω) * total (λ t → weightT (e ∷ t) * bit (In (e ∷ t) ω)) (tuples L))) outcomes) edges
+      ≡⟨ total-cong (λ e → trans (total-cong (λ ω → trans (cong (μ ω *_) (sym (total-scale (bit (N ω)) _ (tuples L)))) (sym (total-scale (μ ω) _ (tuples L)))) outcomes) (total-swap _ outcomes (tuples L))) edges ⟩
+    total (λ e → total (λ t → total (λ ω → μ ω * (bit (N ω) * (weightT (e ∷ t) * bit (In (e ∷ t) ω)))) outcomes) (tuples L)) edges
+      ≤⟨ total-mono (λ e → total-mono-All (tuples L) (All.map (λ {t} eq → total-mono (point e t (N.≤-reflexive eq)) outcomes) (tuples-length L))) edges ⟩
+    total (λ e → total (λ t → total (λ ω → a e * weightT t * bit (Free t) * (μ ω * bit (In (e ∷ t) ω))) outcomes) (tuples L)) edges
+      ≡⟨ total-cong (λ e → total-cong (λ t → total-scale (a e * weightT t * bit (Free t)) _ outcomes) (tuples L)) edges ⟩
+    total (λ e → total (λ t → a e * weightT t * bit (Free t) * P (e ∷ t)) (tuples L)) edges
+      ≡⟨ total-swap _ edges (tuples L) ⟩
+    total (λ t → total (λ e → a e * weightT t * bit (Free t) * P (e ∷ t)) edges) (tuples L)
+      ≡⟨ total-cong (λ t → trans (total-cong (λ e → regroup (a e) (weightT t) (bit (Free t)) (P (e ∷ t))) edges) (total-scale (weightT t * bit (Free t)) _ edges)) (tuples L) ⟩
+    total (λ t → weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges) (tuples L)
+      ≤⟨ total-mono-All (tuples L) (All.map (λ {t} eq → per-top t eq) (tuples-length L)) ⟩
+    total (λ t → β L * (weightT t * bit (Free t) * P t)) (tuples L)
+      ≡⟨ total-scale (β L) _ (tuples L) ⟩
+    β L * Z L ∎
+    where
+    open N.≤-Reasoning
+    regroup : ∀ x y z u → x * y * z * u ≡ y * z * (x * u)
+    regroup = solve-∀
+    point : ∀ e t → length t ≤ L → ∀ ω →
+      μ ω * (bit (N ω) * (weightT (e ∷ t) * bit (In (e ∷ t) ω))) ≤
+      a e * weightT t * bit (Free t) * (μ ω * bit (In (e ∷ t) ω))
+    point e t size ω with N ω in no | inE e ω in he | In t ω in ta
+    ... | false | _ | _ = N.≤-trans (N.≤-reflexive (N.*-zeroʳ (μ ω))) z≤n
+    ... | true | false | _ = N.≤-trans (N.≤-reflexive (trans (cong (μ ω *_) (trans (N.+-identityʳ _) (N.*-zeroʳ (a e * weightT t)))) (N.*-zeroʳ (μ ω)))) z≤n
+    ... | true | true | false = N.≤-trans (N.≤-reflexive (trans (cong (μ ω *_) (trans (N.+-identityʳ _) (N.*-zeroʳ (a e * weightT t)))) (N.*-zeroʳ (μ ω)))) z≤n
+    ... | true | true | true rewrite sound t ω size no ta = N.≤-reflexive (shape (μ ω) (a e) (weightT t))
+      where
+      shape : ∀ m x w → m * (1 * (x * w * 1)) ≡ x * w * 1 * (m * 1)
+      shape = solve-∀
+    per-top : ∀ t → length t ≡ L →
+      weightT t * bit (Free t) * total (λ e → a e * P (e ∷ t)) edges ≤ β L * (weightT t * bit (Free t) * P t)
+    per-top t eq with Free t in ft
+    ... | false = N.≤-reflexive (trans (cong (_* total (λ e → a e * P (e ∷ t)) edges) (N.*-zeroʳ (weightT t)))
+      (sym (trans (cong (λ z → β L * (z * P t)) (N.*-zeroʳ (weightT t))) (N.*-zeroʳ (β L)))))
+    ... | true = N.≤-trans (N.*-monoʳ-≤ (weightT t * 1) (top-local t ft eq)) (N.≤-reflexive (rearrange (weightT t * 1) (β L) (P t)))
+      where
+      rearrange : ∀ x y z → x * (y * z) ≡ y * (x * z)
+      rearrange = solve-∀
+
   -- Markov: T^L · μ(N and X ≥ T) ≤ b^L · μ(Ω).
   seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ prod L β * mass (λ _ → 1)
   seed-free T = begin
@@ -373,6 +428,38 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
 
   module Result = GoodCoreBound safe L b suffix-sound
 
+  -- For moment L+1 it suffices to exclude bad cores of length at most L.
+  private
+    module Short = Levels (good-suffixes b) safe L (λ _ → b) (suffix-shrink b) suffix-sound
+      (λ t good _ → local-good b t good)
+
+    const-prod : ∀ k → prod k (λ _ → b) ≡ b ^ k
+    const-prod zero = refl
+    const-prod (suc k) = cong (b *_) (const-prod k)
+
+  short-moment : mass (λ ω → bit (safe ω) * X ω ^ suc L) ≤ b ^ suc L * mass (λ _ → 1)
+  short-moment = N.≤-trans (Short.top-moment (λ t good _ → local-good b t good))
+    (N.≤-trans (N.*-monoʳ-≤ b (Short.iterate L N.≤-refl))
+      (N.≤-trans (N.*-monoʳ-≤ b (N.*-monoʳ-≤ (prod L (λ _ → b)) Short.Z0))
+        (N.≤-reflexive (trans (sym (N.*-assoc b (prod L (λ _ → b)) (mass (λ _ → 1))))
+          (cong (λ z → b * z * mass (λ _ → 1)) (const-prod L))))))
+
+  short-threshold : ∀ T → T ^ suc L * mass (λ ω → bit (safe ω ∧ (T ≤ᵇ X ω))) ≤ b ^ suc L * mass (λ _ → 1)
+  short-threshold T = N.≤-trans (N.≤-reflexive (sym (total-scale (T ^ suc L) _ outcomes)))
+    (N.≤-trans (total-mono point outcomes) short-moment)
+    where
+    point : ∀ ω → T ^ suc L * (μ ω * bit (safe ω ∧ (T ≤ᵇ X ω))) ≤ μ ω * (bit (safe ω) * X ω ^ suc L)
+    point ω with safe ω | T ≤ᵇ X ω in le
+    ... | false | _ = N.≤-trans (N.≤-reflexive (trans (cong (T ^ suc L *_) (N.*-zeroʳ (μ ω))) (trans (N.*-zeroʳ (T ^ suc L)) (sym (N.*-zeroʳ (μ ω)))))) N.≤-refl
+    ... | true | false = N.≤-trans (N.≤-reflexive (trans (cong (T ^ suc L *_) (N.*-zeroʳ (μ ω))) (N.*-zeroʳ (T ^ suc L)))) z≤n
+    ... | true | true = N.≤-trans (N.≤-reflexive (rearrange (T ^ suc L) (μ ω)))
+      (N.*-monoʳ-≤ (μ ω) (N.≤-trans (N.≤-reflexive (N.*-identityʳ (T ^ suc L)))
+        (N.≤-trans (N.^-monoˡ-≤ (suc L) (N.≤ᵇ⇒≤ T (X ω) (subst Data.Bool.Base.T (sym le) _)))
+          (N.≤-reflexive (sym (N.+-identityʳ (X ω ^ suc L)))))))
+      where
+      rearrange : ∀ x m → x * (m * 1) ≡ m * (x * 1)
+      rearrange = solve-∀
+
   -- Split the upper-tail event into bad-core and safe outcomes. This
   -- needs no independence and retains the common unnormalized mass.
   tail-split : ∀ T → mass (λ ω → bit (T ≤ᵇ X ω)) ≤
@@ -415,3 +502,10 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
     T ^ L * total (λ t → mass (λ ω → bit (bad t ω))) (cores L) + b ^ L * mass (λ _ → 1)
   explicit-tail-bound T = N.≤-trans (tail-bound T)
     (N.+-monoˡ-≤ (b ^ L * mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) bad-union-bound))
+
+  -- A moment of order L+1 needs only bad cores of length at most L.
+  short-explicit-tail-bound : ∀ T → T ^ suc L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+    T ^ suc L * total (λ t → mass (λ ω → bit (bad t ω))) (cores L) + b ^ suc L * mass (λ _ → 1)
+  short-explicit-tail-bound T = N.≤-trans (N.*-monoʳ-≤ (T ^ suc L) (tail-split T))
+    (N.≤-trans (N.≤-reflexive (N.*-distribˡ-+ (T ^ suc L) _ _))
+      (N.+-mono-≤ (N.*-monoʳ-≤ (T ^ suc L) bad-union-bound) (short-threshold T)))
