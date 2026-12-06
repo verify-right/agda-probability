@@ -9,7 +9,7 @@ open import Data.Product.Base using (Σ; _×_; _,_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
 open import Probability.Finite using (bool; Finite; product)
 open import Probability.FixedWeight using (count)
-open import Probability.TupleImages using (valid; module Bound)
+open import Probability.TupleImages using (valid; module Bound; module Enumerated)
 
 q : Fin 2 → Bool → Bool
 q zero _ = true
@@ -24,3 +24,10 @@ covered true refl = (true ∷ false ∷ []) , refl , refl
 example : count (λ b → b) (Finite.elements bool) ≤
   product bool (λ i → count (q i) (Finite.elements bool))
 example = B.image-bound covered
+
+module I = Enumerated bool bool 2 q parity
+
+odd-in-image : I.image true ≡ true
+odd-in-image = I.complete (true ∷ false ∷ []) refl
+
+enumerated-bound = I.cardinality

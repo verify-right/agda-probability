@@ -27,6 +27,9 @@ It factors the number of valid tuples into the product of the individual
 counts using `Probability.Finite.sum-product`, then applies the image bound.
 The [two-bit example](../src/Probability/TupleImageExample.agda) constrains
 the second input to zero and bounds the possible odd parity outputs.
+`TupleImages.Enumerated` constructs the image predicate by finite search,
+proves that it contains exactly the outputs of valid tuples, and supplies
+the same bound. The HQC difference-count proof uses this construction.
 
 `Probability.WordEnumeration.sum-words` relates the finite-setoid enumeration
 of Boolean vectors to the existing enumeration of functional words, for any
