@@ -193,6 +193,8 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
+[Probability/Quantifiers.agda](src/Probability/Quantifiers.agda): for a failure probability $p(k,m)$ over finite uniform keys and messages, $E_kE_m p\le\max_m E_k p\le E_k\max_m p$ (`average≤max-average`, `max-average≤average-max`), both strict in small examples. HQC v5.1 Definition 6.2.1 and Theorem 6.4 use the largest quantity.
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.

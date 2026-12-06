@@ -41,6 +41,7 @@ import Probability.Rational
 import Probability.Rearrangement
 import Probability.Redistribution
 import Probability.RejectionBounds
+import Probability.Quantifiers
 import Probability.RejectionLaw
 import Probability.RejectionSampling
 import Probability.RejectionSamplingExample
