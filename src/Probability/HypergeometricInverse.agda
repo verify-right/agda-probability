@@ -206,3 +206,58 @@ inverse-moment-upper-valid : ∀ a b r (valid : r ≤ a + b) →
   in shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r Q.≤
      ofℕ (suc (a + b)) Q.* reciprocal r Q.* reciprocal a
 inverse-moment-upper-valid a b r valid = inverse-moment-upper a b r {{shell-positive (a + b) r valid}}
+
+-- The reciprocal of the positive binomial coefficient C(t+j,t).
+reciprocal-binomial : ℕ → ℕ → ℚ
+reciprocal-binomial t j = 1/_ (ofℕ (choose (t + j) t))
+  {{QP.pos⇒nonZero (ofℕ (choose (t + j) t)) {{shell-positive (t + j) t (NP.m≤m+n t j)}}}}
+
+-- General denominator clearing, obtained from nested-subset counting.
+absorb-reciprocal-binomial : ∀ a t j →
+  ofℕ (choose (t + a) t) Q.* (ofℕ (choose a j) Q.* reciprocal-binomial t j) ≡
+  ofℕ (choose (t + a) (t + j))
+absorb-reciprocal-binomial a t j = trans (rearrange k c u)
+  (trans (cong (u Q.*_) (sym incidence))
+    (trans (reassociate u d v)
+      (trans (cong (Q._* v) (QP.*-inverseˡ d {{nz}})) (QP.*-identityˡ v))))
+  where
+  import Probability.HypergeometricMoments as HM
+  k = ofℕ (choose (t + a) t)
+  c = ofℕ (choose a j)
+  d = ofℕ (choose (t + j) t)
+  v = ofℕ (choose (t + a) (t + j))
+  u = reciprocal-binomial t j
+  nz = QP.pos⇒nonZero d {{shell-positive (t + j) t (NP.m≤m+n t j)}}
+  incidence : d Q.* v ≡ k Q.* c
+  incidence = trans (QP.*-comm d v)
+    (trans (sym (ofℕ-mul (choose (t + a) (t + j)) (choose (t + j) t)))
+      (trans (cong ofℕ (HM.shifted-absorption a t j)) (ofℕ-mul (choose (t + a) t) (choose a j))))
+  rearrange : ∀ x y z → x Q.* (y Q.* z) ≡ z Q.* (x Q.* y)
+  rearrange = solve-∀
+  reassociate : ∀ x y z → x Q.* (y Q.* z) ≡ (x Q.* y) Q.* z
+  reassociate = solve-∀
+
+-- Exact higher reciprocal-binomial histogram identity before shell division.
+inverse-binomial-histogram : ∀ a b t r →
+  let p = λ j → choose (t + a) j * choose b ((t + r) ∸ j)
+  in ofℕ (Probability.HypergeometricMoments.prefix p t) Q.+
+     ofℕ (choose (t + a) t) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal-binomial t j Q.* ofℕ (choose b (r ∸ j))) r ≡
+     ofℕ (choose ((t + a) + b) (t + r))
+inverse-binomial-histogram a b t r = trans (cong (ofℕ (HM.prefix p t) Q.+_) (scaled r))
+  (trans (sym (ofℕ-add (HM.prefix p t) (upto g r))) (cong ofℕ (HM.inverse-numerator-general a b t r)))
+  where
+  import Probability.HypergeometricMoments as HM
+  p = λ j → choose (t + a) j * choose b ((t + r) ∸ j)
+  g = λ j → choose (t + a) (t + j) * choose b (r ∸ j)
+  f = λ j → ofℕ (choose a j) Q.* reciprocal-binomial t j Q.* ofℕ (choose b (r ∸ j))
+  k = ofℕ (choose (t + a) t)
+  step : ∀ j → k Q.* f j ≡ ofℕ (g j)
+  step j = trans (arrange k (ofℕ (choose a j)) (reciprocal-binomial t j) (ofℕ (choose b (r ∸ j))))
+    (trans (cong (Q._* ofℕ (choose b (r ∸ j))) (absorb-reciprocal-binomial a t j)) (sym (ofℕ-mul (choose (t + a) (t + j)) (choose b (r ∸ j)))))
+    where
+    arrange : ∀ k c d z → k Q.* (c Q.* d Q.* z) ≡ (k Q.* (c Q.* d)) Q.* z
+    arrange = solve-∀
+  scaled : ∀ q → k Q.* upTo f q ≡ ofℕ (upto g q)
+  scaled zero = step zero
+  scaled (suc q) = trans (QP.*-distribˡ-+ k (upTo f q) (f (suc q)))
+    (trans (cong₂ Q._+_ (scaled q) (step (suc q))) (sym (ofℕ-add (upto g q) (g (suc q)))))
