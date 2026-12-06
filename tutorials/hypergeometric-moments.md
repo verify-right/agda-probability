@@ -47,9 +47,12 @@ C(b,r+1) + (a+1) C(a+b,r) E[1/(X+1)] = C(a+b+1,r+1).
 [HypergeometricInverse.agda](../src/Probability/HypergeometricInverse.agda)
 proves this identity in rational arithmetic and its normalized form when the
 sampling shell has nonzero size. The denominators `j+1` are positive. The
-normalized sum uses the overlap histogram directly; relating it to a
-separately defined distribution remains a separate step. This is a histogram
-form of the equality in Filmus, O'Donnell and Wu,
+normalized sum uses the overlap histogram directly.
+[HypergeometricExpectation.agda](../src/Probability/HypergeometricExpectation.agda)
+proves the same expression for any finite distribution whose weights match
+that histogram, and derives the upper bound. Its example verifies the
+three-point distribution `(1/6, 2/3, 1/6)` and expectation `5/9`.
+The histogram identity is a form of the equality in Filmus, O'Donnell and Wu,
 [Lemma 3](https://arxiv.org/abs/1809.03546); the paper also states an upper
 bound.
 
