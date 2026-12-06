@@ -36,6 +36,31 @@ conditional w success noise = trans (partition w success noise)
   (cong₂ Q._+_ (sym (given-mul w success (λ i → not (noise i))))
     (sym (given-mul w (λ i → not (success i)) noise)))
 
+-- Re-encoding the decoded bit gives the estimated channel error. The
+-- decoder may be any function of the experiment's outcome.
+residual-identity : ∀ plaintext channel-error decoded →
+  ((plaintext xor channel-error) xor decoded) ≡
+  ((plaintext xor decoded) xor channel-error)
+residual-identity false false false = refl
+residual-identity false false true = refl
+residual-identity false true false = refl
+residual-identity false true true = refl
+residual-identity true false false = refl
+residual-identity true false true = refl
+residual-identity true true false = refl
+residual-identity true true true = refl
+
+-- The estimated error is one when a decoder failure meets a zero channel
+-- error, or when decoder success meets a one channel error.
+estimated-error : ∀ {n} (w : Weights n) (plaintext channel-error decoded : Fin n → Bool) →
+  .{{_ : NonZero (Pr w (λ i → not (channel-error i)))}} .{{_ : NonZero (Pr w channel-error)}} →
+  Pr w (λ i → (plaintext i xor channel-error i) xor decoded i) ≡
+  given w (λ i → plaintext i xor decoded i) (λ i → not (channel-error i)) Q.* Pr w (λ i → not (channel-error i)) Q.+
+  given w (λ i → not (plaintext i xor decoded i)) channel-error Q.* Pr w channel-error
+estimated-error {n} w plaintext channel-error decoded = trans
+  (E-cong {n} {w} {w} (λ _ → refl) (λ i → cong indicator (residual-identity (plaintext i) (channel-error i) (decoded i))))
+  (conditional w (λ i → plaintext i xor decoded i) channel-error)
+
 module Example where
   import Data.Fin.Base as F
   open import Probability.Rational using (weights; uniform)
@@ -49,3 +74,5 @@ module Example where
   output-one : Pr (weights (uniform 1)) (λ i → bit i xor opposite i) ≡ Q.1ℚ
   output-one = refl
   checked-partition = partition (weights (uniform 1)) bit opposite
+  checked-estimate : ((true xor false) xor true) ≡ ((true xor true) xor false)
+  checked-estimate = residual-identity true false true
