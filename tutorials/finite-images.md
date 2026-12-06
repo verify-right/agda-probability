@@ -28,5 +28,11 @@ counts using `Probability.Finite.sum-product`, then applies the image bound.
 The [two-bit example](../src/Probability/TupleImageExample.agda) constrains
 the second input to zero and bounds the possible odd parity outputs.
 
+`Probability.WordEnumeration.sum-words` relates the finite-setoid enumeration
+of Boolean vectors to the existing enumeration of functional words, for any
+observation that respects pointwise equality. Its `weight-count` corollary
+therefore reuses the established fixed-weight count `C(n,w)` for vector
+inputs. For example, there are six weight-two vectors of length four.
+
 As an exercise, replace parity by the first bit. Which two output values
 occur, and what changes in the preimage proof?
