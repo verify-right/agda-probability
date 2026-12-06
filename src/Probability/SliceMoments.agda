@@ -9,7 +9,7 @@
 -- Reference: Sambale and Sinulis, arXiv:2010.16289, §2 (multislices).
 module Probability.SliceMoments where
 
-open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; z≤n; s≤s; _≡ᵇ_)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; z≤n; s≤s; _≡ᵇ_; _!)
 import Data.Nat.Properties as NP
 open import Data.Sum.Base using (inj₁; inj₂)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
@@ -27,6 +27,17 @@ open import Probability.FixedWeight public using (choose-1)
 absorb : ∀ n k → choose (suc n) (suc k) * suc k ≡ suc n * choose n k
 absorb n k = trans (NP.*-comm (choose (suc n) (suc k)) (suc k)) (Probability.FixedWeight.absorption n k)
 
+-- An ordered selection is an unordered selection together with an ordering.
+choose-factorial : ∀ n k → choose n k * (k !) ≡ ff n k
+choose-factorial n zero = refl
+choose-factorial zero (suc k) = refl
+choose-factorial (suc n) (suc k) = trans (regroup (choose (suc n) (suc k)) (suc k) (k !))
+  (trans (cong (_* (k !)) (Probability.FixedWeight.absorption n k))
+    (trans (NP.*-assoc (suc n) (choose n k) (k !)) (cong (suc n *_) (choose-factorial n k))))
+  where
+  regroup : ∀ a b c → a * (b * c) ≡ (b * a) * c
+  regroup = solve-∀
+
 -- C(n − s, w − s)·(n)_s = C(n, w)·(w)_s for s ≤ w.
 falling : ∀ n w s → s ≤ w → choose (n ∸ s) (w ∸ s) * ff n s ≡ choose n w * ff w s
 falling n w zero _ = refl
@@ -43,6 +54,19 @@ falling (suc n) (suc w) (suc s) (s≤s s≤w) = begin
   import Relation.Binary.PropositionalEquality
   swap : ∀ a b c → a * (b * c) ≡ b * (a * c)
   swap = solve-∀
+
+-- Count a k-subset of a w-subset by choosing either set first.
+choose-incidence : ∀ n w k → k ≤ w →
+  choose n w * choose w k ≡ choose n k * choose (n ∸ k) (w ∸ k)
+choose-incidence n w k le = NP.*-cancelʳ-≡ _ _ (k !) {{NP._!≢0 k}} (trans (rearrange (choose n w) (choose w k) (k !))
+  (trans (cong (choose n w *_) (choose-factorial w k))
+    (trans (sym (falling n w k le))
+      (trans (cong (choose (n ∸ k) (w ∸ k) *_) (sym (choose-factorial n k)))
+        (trans (sym (NP.*-assoc (choose (n ∸ k) (w ∸ k)) (choose n k) (k !)))
+          (cong (_* (k !)) (NP.*-comm (choose (n ∸ k) (w ∸ k)) (choose n k))))))))
+  where
+  rearrange : ∀ a b c → a * b * c ≡ a * (b * c)
+  rearrange = NP.*-assoc
 
 ------------------------------------------------------------------------
 -- Counting vectors that contain S.
