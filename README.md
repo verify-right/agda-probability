@@ -205,6 +205,7 @@ checks every module.
 [Probability/Injective.agda](src/Probability/Injective.agda): the $q$-tuples over $\{0,\dots,N-1\}$ with distinct entries number $(N)_q=N(N-1)\cdots(N-q+1)$ (`injective-count`), so $q$ uniform values collide with probability $1-(N)_q/N^q$; a duplicate-free list of length $q$ leaves $N-q$ values outside it (`outside`).
 
 [Probability/Coverage.agda](src/Probability/Coverage.agda): for independent selections from populations $I_i$ with disclosed sets $A_i$, the selections disclosed in every coordinate number $\prod_i |A_i\cap I_i|$ (`all-disclosed`), i.e. $\Pr=\prod_i |A_i|/t_i$ (FIPS 205 FORS; Hülsing and Kudinov, ePrint 2022/346). Independence is the product structure of the sample space.
+[Probability/Games.agda](src/Probability/Games.agda): if two games agree on all coins where `bad` fails, $\Pr[G_0]\le\Pr[G_1]+\Pr[\mathit{bad}]$ (`until-bad`, the fundamental lemma of game playing of Bellare and Rogaway, EUROCRYPT 2006). Chains of hops add their losses (`hops`). If success implies one of several opportunity events, $\Pr[\text{success}]\le\min(W,\sum_i\Pr[E_i])$ (`union-bound`, `trivial-bound`); PQSB `Strategy.search_bound` is the case of $Q+1$ opportunities with equal bounds.
 
 ## Provenance
 

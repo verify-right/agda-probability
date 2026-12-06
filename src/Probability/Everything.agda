@@ -29,6 +29,7 @@ import Probability.FixedWeight
 import Probability.Floyd
 import Probability.FloydLemire
 import Probability.FloydSupport
+import Probability.Games
 import Probability.Generating
 import Probability.HypergraphMoment
 import Probability.Joint
