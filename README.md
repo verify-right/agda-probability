@@ -193,6 +193,8 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
+[Probability/Multiset.agda](src/Probability/Multiset.agda): lists with equal multiplicities have equal totals (`reorder`, `reorder-count`), so sums are invariant under any reordering. Corollaries: reindexing along a map (`reorder-map`), two enumerations of a type (`enumeration`), and transport along a bijection between enumerated types (`bijection`), the finite counterpart of Mathlib's `Finset.sum_bij`.
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
