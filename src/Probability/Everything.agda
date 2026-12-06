@@ -104,3 +104,4 @@ import Probability.OneTimePadSandwich
 import Probability.FiniteImageExample
 import Probability.TupleImageExample
 import Probability.WordEnumeration
+import Probability.EvenShells
