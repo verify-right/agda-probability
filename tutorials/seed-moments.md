@@ -13,3 +13,9 @@ not change goodness, as `good-core-repeat` and `good-core-swap` show. This
 permits identifying equivalent descriptions before a union bound, provided
 the chosen representatives still cover every relevant core event. The
 current theorem does not itself construct that representative family.
+
+`EnumeratedCores.representative-tail-bound` accepts any finite list whose
+bad-core events cover those of the original tuples. It bounds the tail using
+the sum over that list, so a proved duplicate-free cover can improve the
+bound. The coverage hypothesis is explicit; merely removing tuples without
+proving coverage is insufficient.
