@@ -64,7 +64,8 @@ overlap counts sum to `C(n,r)` by Vandermonde's identity, so these weights
 form a probability distribution. `Sample.inverse-bound` applies the
 reciprocal-moment bound to this distribution. The checked four-position
 example computes the three probabilities and the expectation above directly
-from the word counts.
+from the word counts. `Sample.expectation` expresses any rational function
+of the overlap as a normalized sum against those same counts.
 
 **Exercise.** Compute `E[C(X, 2)]` for a uniform three-subset of six positions
 when three positions are marked. Check the answer by choosing the marked pair
