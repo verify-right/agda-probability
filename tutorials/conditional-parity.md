@@ -77,3 +77,8 @@ coordinate belongs to the parity mask. Both four-bit examples have numerator
 2 and conditioning count 3.
 `ConditionalList.uniform-count` gives the corresponding unconditional law:
 the event probability times the list length equals its occurrence count.
+
+`ParityOrder.cross-bias→probability` compares two rational probabilities from
+denominator-cleared bias identities and a strict natural-number
+cross-product inequality. The denominators are natural counts; the theorem
+does not divide by them or assume their positivity.
