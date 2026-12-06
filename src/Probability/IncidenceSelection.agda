@@ -29,19 +29,20 @@ private
   count-weight {suc n} u = cong ((if u F.zero then 1 else 0) +_)
     (trans (count-map u F.suc (points n)) (count-weight (tail u)))
 
-  count-mono : ∀ {A : Set} (p q : A → Bool) xs →
-    (∀ x → p x ≡ true → q x ≡ true) → count p xs ≤ count q xs
-  count-mono p q [] h = z≤n
-  count-mono p q (x ∷ xs) h with p x in ep | q x in eq
-  ... | false | false = count-mono p q xs h
-  ... | false | true = N.m≤n⇒m≤1+n (count-mono p q xs h)
-  ... | true | true = Data.Nat.Base.s≤s (count-mono p q xs h)
-    where import Data.Nat.Base
-  ... | true | false = ⊥-elim (false≢true (trans (sym eq) (h x ep)))
-    where
-    false≢true : false ≡ true → Data.Empty.⊥
-    false≢true ()
-    import Data.Empty
+count-mono : ∀ {A : Set} (p q : A → Bool) xs →
+  (∀ x → p x ≡ true → q x ≡ true) → count p xs ≤ count q xs
+count-mono p q [] h = z≤n
+count-mono p q (x ∷ xs) h with p x in ep | q x in eq
+... | false | false = count-mono p q xs h
+... | false | true = N.m≤n⇒m≤1+n (count-mono p q xs h)
+... | true | true = Data.Nat.Base.s≤s (count-mono p q xs h)
+  where import Data.Nat.Base
+... | true | false = ⊥-elim (false≢true (trans (sym eq) (h x ep)))
+  where
+  false≢true : false ≡ true → Data.Empty.⊥
+  false≢true ()
+  import Data.Empty
+
 
 -- Each column may have more than a incidences; select a within it before
 -- applying the exact-column theorem. Duplicate points are not introduced.
