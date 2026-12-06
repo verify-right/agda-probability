@@ -62,6 +62,7 @@ import Probability.RejectionSamplingExample
 import Probability.SamplerTransfer
 import Probability.Simulation
 import Probability.SeedMoment
+import Probability.HypergraphCores
 import Probability.Shells
 import Probability.ShiftEnumerator
 import Probability.ShiftEnumeratorExample

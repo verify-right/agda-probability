@@ -34,3 +34,9 @@ hypothesis for a finite hypergraph.
 A decidable relation may also be used when it only implies containment-event
 equality. `deduplicated-by-tail-bound` needs no completeness or equivalence
 laws for this relation; its soundness suffices for the coverage proof.
+
+`HypergraphCores` instantiates this construction for finite vertex sets.
+It stores each tuple's support union as a Boolean vector, decides equality of
+these vectors and proves that equal supports give equal containment events.
+Its one-vertex example has two edge labels with the same support: among the
+empty tuple and the two one-edge tuples, only two support descriptions remain.

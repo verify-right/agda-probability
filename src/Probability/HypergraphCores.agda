@@ -1,0 +1,71 @@
+{-# OPTIONS --safe --without-K #-}
+-- Finite hypergraph core representatives by support-union equality.
+module Probability.HypergraphCores where
+
+open import Data.Nat.Base using (ℕ; zero; suc)
+open import Data.Bool.Base using (Bool; not; _∧_; _∨_)
+import Data.Bool.Properties as B
+open import Data.Fin.Base using (zero; suc)
+open import Data.List.Base using (List; []; _∷_; map)
+open import Data.Vec.Base using (Vec; tabulate; lookup)
+import Data.Vec.Properties as V
+open import Relation.Nullary using (Dec)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Probability.FixedWeight using (Vector; tail)
+import Probability.JointInclusion as J
+import Probability.SeedMoment as S
+import Data.List.Membership.Propositional
+
+module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
+  (μ : Vector n → ℕ) (a : E → ℕ) (Vtx : E → Vector n) where
+
+  module M = S outcomes edges μ a (λ e v → J.sub (Vtx e) v)
+
+  support : List E → Vec Bool n
+  support t = tabulate (J.⋃ (map Vtx t))
+
+  _≈_ : List E → List E → Set
+  t ≈ u = support t ≡ support u
+
+  _≈?_ : (t u : List E) → Dec (t ≈ u)
+  t ≈? u = V.≡-dec B._≟_ (support t) (support u)
+
+  sub-cong : ∀ {m} (T U v : Vector m) → (∀ i → T i ≡ U i) → J.sub T v ≡ J.sub U v
+  sub-cong {zero} T U v eq = refl
+  sub-cong {suc m} T U v eq = cong₂ _∧_
+    (cong (λ b → not b ∨ v zero) (eq zero))
+    (sub-cong (tail T) (tail U) (tail v) (λ i → eq (suc i)))
+
+  support-point : ∀ t u → t ≈ u → ∀ i → J.⋃ (map Vtx t) i ≡ J.⋃ (map Vtx u) i
+  support-point t u eq i = trans (sym (V.lookup∘tabulate (J.⋃ (map Vtx t)) i))
+    (trans (cong (λ x → lookup x i) eq) (V.lookup∘tabulate (J.⋃ (map Vtx u)) i))
+
+  in-union : ∀ t v → M.In t v ≡ J.sub (J.⋃ (map Vtx t)) v
+  in-union [] v = sym (J.sub-∅ v)
+  in-union (e ∷ t) v = trans (cong (J.sub (Vtx e) v ∧_) (in-union t v))
+    (sym (J.sub-∨ (Vtx e) (J.⋃ (map Vtx t)) v))
+
+  support-sound : ∀ t u → t ≈ u → ∀ v → M.In t v ≡ M.In u v
+  support-sound t u eq v = trans (in-union t v)
+    (trans (sub-cong _ _ v (support-point t u eq)) (sym (in-union u v)))
+
+  module Bound (listed : ∀ e → e Data.List.Membership.Propositional.∈ edges) (L b : ℕ) where
+    module EB = M.EnumeratedCores listed L b
+    module Representatives = EB.DeduplicatedBy _≈_ _≈?_ support-sound
+    tail-bound = EB.deduplicated-by-tail-bound _≈_ _≈?_ support-sound
+
+module Example where
+  open import Data.Bool.Base using (true; false)
+  open import Data.List.Relation.Unary.Any using (here; there)
+  open import Data.List.Base using (length)
+  all-edges : List Bool
+  all-edges = false ∷ true ∷ []
+  listed : ∀ e → e Data.List.Membership.Propositional.∈ all-edges
+  listed false = here refl
+  listed true = there (here refl)
+  edge : Bool → Vector 1
+  edge _ _ = true
+  module H = Core 1 [] all-edges (λ _ → 1) (λ _ → 1) edge
+  module C = H.Bound listed 1 1
+  two-distinct-supports : length C.Representatives.representatives ≡ 2
+  two-distinct-supports = refl
