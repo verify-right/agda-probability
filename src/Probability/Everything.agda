@@ -108,4 +108,5 @@ import Probability.WordEnumeration
 import Probability.EvenShells
 import Probability.ConditionalParity
 import Probability.ConditionalParityPermutation
+import Probability.ConditionalWord
 import Probability.FilteredParity

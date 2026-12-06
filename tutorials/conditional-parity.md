@@ -65,3 +65,8 @@ computes `Pr[A | B] = 1/3`.
 listed, nonempty sample space. List occurrences are equiprobable, so a
 repeated entry is counted repeatedly; a duplicate-free enumeration gives
 the uniform law on its elements.
+
+`ConditionalWord.Absent.probability-count` connects the arbitrary-coordinate
+absent-bit count to the actual uniform word law, assuming the conditioning
+event has nonzero probability. The four-bit example checks the normalized
+conditional probability `1/3` directly.
