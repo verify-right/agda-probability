@@ -30,6 +30,8 @@ the second input to zero and bounds the possible odd parity outputs.
 `TupleImages.Enumerated` constructs the image predicate by finite search,
 proves that it contains exactly the outputs of valid tuples, and supplies
 the same bound. The HQC difference-count proof uses this construction.
+`valid-at` extracts the constraint at any chosen position from a valid
+tuple; this is useful when transforming tuple components.
 
 `Probability.WordEnumeration.sum-words` relates the finite-setoid enumeration
 of Boolean vectors to the existing enumeration of functional words, for any
