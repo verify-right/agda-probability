@@ -110,6 +110,22 @@ module Sample {n : ℕ} (A : Vector n) (r : ℕ) (valid : r ≤ n) where
     rearrange : ∀ a b c d → a Q.* (b Q.+ c Q.* d) ≡ a Q.* b Q.+ c Q.* (a Q.* d)
     rearrange = solve-∀
 
+-- Normalize the existing exact binomial-moment count for the sampled overlap.
+module BinomialMoment {n : ℕ} (A : Vector n) (k s : ℕ) (valid : k + s ≤ n) where
+  module D = Sample A (k + s) valid
+
+  moment : E (weights D.distribution) (λ j → ofℕ (choose (toℕ j) k)) ≡
+    D.inverse Q.* ofℕ (choose (weight A) k * choose ((weight A ∸ k) + zeros A) s)
+  moment = trans (D.expectation (λ j → ofℕ (choose j k)))
+    (cong (D.inverse Q.*_) (trans (D.upTo-cong-bounded (k + s) point)
+      (trans (D.nat-to-rational terms (k + s)) (cong ofℕ (HM.binomial-histogram (weight A) (zeros A) k s)))))
+    where
+    terms = λ j → choose j k * (choose (weight A) j * choose (zeros A) ((k + s) ∸ j))
+    point : ∀ j → j ≤ k + s → ofℕ (D.raw j) Q.* ofℕ (choose j k) ≡ ofℕ (terms j)
+    point j le = trans (cong (Q._* ofℕ (choose j k)) (cong ofℕ (overlap-count A (k + s) j le)))
+      (trans (QP.*-comm (ofℕ (choose (weight A) j * choose (zeros A) ((k + s) ∸ j))) (ofℕ (choose j k)))
+        (sym (ofℕ-mul (choose j k) (choose (weight A) j * choose (zeros A) ((k + s) ∸ j)))))
+
 module Example where
   open import Data.Bool.Base using (true; false)
   open import Data.Nat.Base using (z≤n; s≤s)
@@ -131,3 +147,7 @@ module Example where
   checked-mean = refl
   checked-second-reciprocal : E (weights S.distribution) (λ j → reciprocal-binomial 2 (toℕ j)) ≡ + 5 / 12
   checked-second-reciprocal = refl
+  module B = BinomialMoment A 1 1 (s≤s (s≤s z≤n))
+  checked-binomial : E (weights B.D.distribution) (λ j → ofℕ (choose (toℕ j) 1)) ≡ + 1 / 1
+  checked-binomial = refl
+  checked-binomial-formula = B.moment
