@@ -22,6 +22,7 @@ import Probability.Examples
 import Probability.FactorialInversion
 import Probability.FactorialMoments
 import Probability.FailureCount
+import Probability.Coverage
 import Probability.Finite
 import Probability.FirstFailure
 import Probability.FixedWeight
