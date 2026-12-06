@@ -98,6 +98,26 @@ power (suc k) ω = begin
   shuffle : ∀ x y z u → x * y * (z * u) ≡ x * z * (y * u)
   shuffle = solve-∀
 
+-- Finite, division-free Markov inequality restricted to an event.
+markov-moment : ∀ (event : Ω → Bool) k T →
+  T ^ k * mass (λ ω → bit (event ω ∧ (T ≤ᵇ X ω))) ≤
+  mass (λ ω → bit (event ω) * X ω ^ k)
+markov-moment event k T = N.≤-trans (N.≤-reflexive (sym (total-scale (T ^ k) _ outcomes)))
+  (total-mono point outcomes)
+  where
+  point : ∀ ω → T ^ k * (μ ω * bit (event ω ∧ (T ≤ᵇ X ω))) ≤ μ ω * (bit (event ω) * X ω ^ k)
+  point ω with event ω | T ≤ᵇ X ω in le
+  ... | false | _ = N.≤-trans (N.≤-reflexive (trans (cong (T ^ k *_) (N.*-zeroʳ (μ ω)))
+      (trans (N.*-zeroʳ (T ^ k)) (sym (N.*-zeroʳ (μ ω)))))) N.≤-refl
+  ... | true | false = N.≤-trans (N.≤-reflexive (trans (cong (T ^ k *_) (N.*-zeroʳ (μ ω))) (N.*-zeroʳ (T ^ k)))) z≤n
+  ... | true | true = N.≤-trans (N.≤-reflexive (rearrange (T ^ k) (μ ω)))
+    (N.*-monoʳ-≤ (μ ω) (N.≤-trans (N.≤-reflexive (N.*-identityʳ (T ^ k)))
+      (N.≤-trans (N.^-monoˡ-≤ k (N.≤ᵇ⇒≤ T (X ω) (subst Data.Bool.Base.T (sym le) _)))
+        (N.≤-reflexive (sym (N.+-identityʳ (X ω ^ k)))))))
+    where
+    rearrange : ∀ x m → x * (m * 1) ≡ m * (x * 1)
+    rearrange = solve-∀
+
 -- Level-dependent factors: tuples of length k extend with factor β k.
 -- On a fixed-weight slice with prefix union of size u ≤ d·k, β k bounds
 -- Σ_e a(e)·(w − u)_(|e∖U|)/(n − u)_(|e∖U|) (sequential moment induction,
@@ -267,32 +287,9 @@ module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ →
 
   -- Markov: T^L · μ(N and X ≥ T) ≤ b^L · μ(Ω).
   seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ prod L β * mass (λ _ → 1)
-  seed-free T = begin
-    T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω)))
-      ≡⟨ sym (total-scale (T ^ L) _ outcomes) ⟩
-    total (λ ω → T ^ L * (μ ω * bit (N ω ∧ (T ≤ᵇ X ω)))) outcomes
-      ≤⟨ total-mono (λ ω → markov ω) outcomes ⟩
-    mass (λ ω → bit (N ω) * X ω ^ L)
-      ≤⟨ moment ⟩
-    Z L
-      ≤⟨ iterate L N.≤-refl ⟩
-    prod L β * Z 0
-      ≤⟨ N.*-monoʳ-≤ (prod L β) Z0 ⟩
-    prod L β * mass (λ _ → 1) ∎
-    where
-    open N.≤-Reasoning
-    markov : ∀ ω → T ^ L * (μ ω * bit (N ω ∧ (T ≤ᵇ X ω))) ≤ μ ω * (bit (N ω) * X ω ^ L)
-    markov ω with N ω | T ≤ᵇ X ω in le
-    ... | false | _ = N.≤-reflexive (trans (cong (T ^ L *_) (N.*-zeroʳ (μ ω))) (trans (N.*-zeroʳ (T ^ L)) (sym (N.*-zeroʳ (μ ω)))))
-    ... | true | false = N.≤-reflexive (trans (cong (T ^ L *_) (N.*-zeroʳ (μ ω))) (N.*-zeroʳ (T ^ L))) ⟨ N.≤-trans ⟩ z≤n
-      where open import Function.Base using (_⟨_⟩_)
-    ... | true | true = N.≤-trans (N.≤-reflexive (swap (T ^ L) (μ ω)))
-        (N.*-monoʳ-≤ (μ ω) (N.≤-trans (N.≤-reflexive (N.*-identityʳ (T ^ L)))
-          (N.≤-trans (N.^-monoˡ-≤ L (N.≤ᵇ⇒≤ T (X ω) (subst T′ (sym le) _))) (N.≤-reflexive (sym (N.+-identityʳ (X ω ^ L)))))))
-      where
-      T′ = Data.Bool.Base.T
-      swap : ∀ x m → x * (m * 1) ≡ m * (x * 1)
-      swap = solve-∀
+  seed-free T = N.≤-trans (markov-moment N L T)
+    (N.≤-trans moment (N.≤-trans (iterate L N.≤-refl)
+      (N.*-monoʳ-≤ (prod L β) Z0)))
 
 -- Constant factor b: the seed-free bound T^L·μ(X ≥ T, no seed) ≤ b^L·μ(Ω).
 module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
@@ -445,20 +442,7 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
           (cong (λ z → b * z * mass (λ _ → 1)) (const-prod L))))))
 
   short-threshold : ∀ T → T ^ suc L * mass (λ ω → bit (safe ω ∧ (T ≤ᵇ X ω))) ≤ b ^ suc L * mass (λ _ → 1)
-  short-threshold T = N.≤-trans (N.≤-reflexive (sym (total-scale (T ^ suc L) _ outcomes)))
-    (N.≤-trans (total-mono point outcomes) short-moment)
-    where
-    point : ∀ ω → T ^ suc L * (μ ω * bit (safe ω ∧ (T ≤ᵇ X ω))) ≤ μ ω * (bit (safe ω) * X ω ^ suc L)
-    point ω with safe ω | T ≤ᵇ X ω in le
-    ... | false | _ = N.≤-trans (N.≤-reflexive (trans (cong (T ^ suc L *_) (N.*-zeroʳ (μ ω))) (trans (N.*-zeroʳ (T ^ suc L)) (sym (N.*-zeroʳ (μ ω)))))) N.≤-refl
-    ... | true | false = N.≤-trans (N.≤-reflexive (trans (cong (T ^ suc L *_) (N.*-zeroʳ (μ ω))) (N.*-zeroʳ (T ^ suc L)))) z≤n
-    ... | true | true = N.≤-trans (N.≤-reflexive (rearrange (T ^ suc L) (μ ω)))
-      (N.*-monoʳ-≤ (μ ω) (N.≤-trans (N.≤-reflexive (N.*-identityʳ (T ^ suc L)))
-        (N.≤-trans (N.^-monoˡ-≤ (suc L) (N.≤ᵇ⇒≤ T (X ω) (subst Data.Bool.Base.T (sym le) _)))
-          (N.≤-reflexive (sym (N.+-identityʳ (X ω ^ suc L)))))))
-      where
-      rearrange : ∀ x m → x * (m * 1) ≡ m * (x * 1)
-      rearrange = solve-∀
+  short-threshold T = N.≤-trans (markov-moment safe (suc L) T) short-moment
 
   -- Split the upper-tail event into bad-core and safe outcomes. This
   -- needs no independence and retains the common unnormalized mass.
