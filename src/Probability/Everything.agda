@@ -29,6 +29,8 @@ import Probability.HypergraphMoment
 import Probability.Joint
 import Probability.JointInclusion
 import Probability.Krawtchouk
+import Probability.LazySampling
+import Probability.LazySamplingExample
 import Probability.Lemire
 import Probability.ListTotals
 import Probability.MixedEnergyExample
