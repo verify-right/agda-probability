@@ -42,3 +42,29 @@ module Bound {A B : Set} (FA : Finite (P.setoid A)) (FB : Finite (P.setoid B))
     count p (Finite.elements FB) ≤ product FA (λ i → count (q i) (Finite.elements FA))
   image-bound covered = P.subst (count p (Finite.elements FB) ≤_) input-count
     (Map.restricted-image-bound (vectors≡ FA k) FB f (valid q) p (λ { refl → refl }) (λ { refl → refl }) covered)
+
+-- Decide the image by searching the finite source enumeration.
+module Enumerated {A B : Set} (FA : Finite (P.setoid A)) (FB : Finite (P.setoid B))
+  (k : ℕ) (q : Fin k → A → Bool) (f : Vec A k → B) where
+  import Data.Bool.Properties as BoolP
+  open import Data.List.Relation.Unary.Any using (Any; any?; satisfied)
+  open import Data.List.Membership.Propositional using (lose)
+  open import Data.Empty using (⊥-elim)
+  open import Relation.Nullary.Decidable using (Dec; yes; no; does; _×?_)
+  open import Data.Product.Base using (_,_)
+  source = vectors≡ FA k
+  witness? : ∀ y → Dec (Any (λ xs → valid q xs ≡ true × f xs ≡ y) (Finite.elements source))
+  witness? y = any? (λ xs → BoolP._≟_ (valid q xs) true ×? Finite._≟_ FB (f xs) y) (Finite.elements source)
+  image : B → Bool
+  image y = does (witness? y)
+  covered : ∀ y → image y ≡ true → Σ (Vec A k) (λ xs → valid q xs ≡ true × f xs ≡ y)
+  covered y eq with witness? y
+  ... | yes hit = satisfied hit
+  ... | no _ with () ← eq
+  complete : ∀ xs → valid q xs ≡ true → image (f xs) ≡ true
+  complete xs ok with witness? (f xs)
+  ... | yes _ = refl
+  ... | no miss = ⊥-elim (miss (lose (Finite.listed source xs) (ok , refl)))
+  module Estimate = Bound FA FB k q f image
+  cardinality : count image (Finite.elements FB) ≤ product FA (λ i → count (q i) (Finite.elements FA))
+  cardinality = Estimate.image-bound covered
