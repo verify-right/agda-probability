@@ -46,6 +46,28 @@ work-bound s f c n = NP.≤-trans (NP.≤-reflexive (re s c (geo f (s + f) n)))
   re : ∀ s c g → s * (c * g) ≡ c * (s * g)
   re = solve-∀
 
+-- Two independent stages run in sequence (each up to nᵢ trials, success
+-- sᵢ of Nᵢ = sᵢ + fᵢ, cost cᵢ). Over the N₁^n₁·N₂^n₂ joint outcomes the
+-- total cost is c₁·geo₁·N₂^n₂ + c₂·geo₂·N₁^n₁, and
+--   s₁s₂·total ≤ (s₂c₁ + s₁c₂)·N₁^n₁·N₂^n₂     (`stages`),
+-- i.e. expected work ≤ c₁/θ₁ + c₂/θ₂: stage costs add.
+stages : ∀ s₁ f₁ c₁ n₁ s₂ f₂ c₂ n₂ →
+  s₁ * s₂ * (c₁ * geo f₁ (s₁ + f₁) n₁ * (s₂ + f₂) ^ n₂ + c₂ * geo f₂ (s₂ + f₂) n₂ * (s₁ + f₁) ^ n₁)
+    ≤ (s₂ * c₁ + s₁ * c₂) * ((s₁ + f₁) ^ n₁ * (s₂ + f₂) ^ n₂)
+stages s₁ f₁ c₁ n₁ s₂ f₂ c₂ n₂ =
+  NP.≤-trans (NP.≤-reflexive (re₁ s₁ s₂ c₁ c₂ g₁ g₂ P₁ P₂))
+  (NP.≤-trans (NP.+-mono-≤ (NP.*-monoˡ-≤ (s₂ * P₂) (work-bound s₁ f₁ c₁ n₁)) (NP.*-monoˡ-≤ (s₁ * P₁) (work-bound s₂ f₂ c₂ n₂)))
+  (NP.≤-reflexive (re₂ s₁ s₂ c₁ c₂ P₁ P₂)))
+  where
+  g₁ = geo f₁ (s₁ + f₁) n₁
+  g₂ = geo f₂ (s₂ + f₂) n₂
+  P₁ = (s₁ + f₁) ^ n₁
+  P₂ = (s₂ + f₂) ^ n₂
+  re₁ : ∀ s₁ s₂ c₁ c₂ g₁ g₂ P₁ P₂ → s₁ * s₂ * (c₁ * g₁ * P₂ + c₂ * g₂ * P₁) ≡ s₁ * (c₁ * g₁) * (s₂ * P₂) + s₂ * (c₂ * g₂) * (s₁ * P₁)
+  re₁ = solve-∀
+  re₂ : ∀ s₁ s₂ c₁ c₂ P₁ P₂ → c₁ * P₁ * (s₂ * P₂) + c₂ * P₂ * (s₁ * P₁) ≡ (s₂ * c₁ + s₁ * c₂) * (P₁ * P₂)
+  re₂ = solve-∀
+
 -- θ = 1/4 (s = 1, f = 3), n = 3: geo = 16 + 12 + 9 = 37, and
 -- 1·37 + 27 = 64 = 4³; the expected number of trials is 37/16 ≤ 4.
 private
