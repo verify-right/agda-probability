@@ -68,6 +68,43 @@ stages s₁ f₁ c₁ n₁ s₂ f₂ c₂ n₂ =
   re₂ : ∀ s₁ s₂ c₁ c₂ P₁ P₂ → c₁ * P₁ * (s₂ * P₂) + c₂ * P₂ * (s₁ * P₁) ≡ (s₂ * c₁ + s₁ * c₂) * (P₁ * P₂)
   re₂ = solve-∀
 
+-- Slot-search loss Γ. A challenge space of size M holds N = k + 1
+-- disjoint targets of s challenges each, r = M − N·s challenges miss all,
+-- and a = r + k·s miss a fixed target. Over m independent attempts,
+--   P_any = 1 − (r/M)^m,  P_one = 1 − (a/M)^m,  Γ = N·P_one / P_any.
+-- By `geometric`, M^m − a^m = s·geo a and M^m − r^m = N s·geo r, so
+-- 1 ≤ Γ ≤ N reads (`gamma-lower`, `gamma-upper`):
+--   N s·geo r ≤ N·(s·geo a)      (union bound: P_any ≤ N·P_one),
+--   s·geo a ≤ N s·geo r          (P_one ≤ P_any).
+-- PQSB `SimSubset.one_le_gammaLoss`, `gammaLoss_le` state these over ℝ.
+geo-mono : ∀ {f f′} N m → f ≤ f′ → geo f N m ≤ geo f′ N m
+geo-mono N zero le = NP.≤-refl
+geo-mono {f} {f′} N (suc m) le = NP.+-monoʳ-≤ (N ^ m) (NP.*-mono-≤ le (geo-mono N m le))
+
+module _ (s k r m : ℕ) where
+  private
+    a = r + k * s
+    M = s + a
+    re : (suc k * s) + r ≡ M
+    re = solve-∀′ s k r
+      where
+      solve-∀′ : ∀ s k r → suc k * s + r ≡ s + (r + k * s)
+      solve-∀′ = solve-∀
+
+  gamma-lower : suc k * s * geo r M m ≤ suc k * (s * geo a M m)
+  gamma-lower = NP.≤-trans (NP.≤-reflexive (assoc (suc k) s (geo r M m)))
+    (NP.*-monoʳ-≤ (suc k) (NP.*-monoʳ-≤ s (geo-mono M m (NP.m≤m+n r (k * s)))))
+    where
+    assoc : ∀ n s g → n * s * g ≡ n * (s * g)
+    assoc = solve-∀
+
+  gamma-upper : s * geo a M m ≤ suc k * s * geo r M m
+  gamma-upper = NP.+-cancelʳ-≤ (r ^ m) _ _ (NP.≤-trans (NP.+-monoʳ-≤ (s * geo a M m) (NP.^-monoˡ-≤ m (NP.m≤m+n r (k * s))))
+    (NP.≤-trans (NP.≤-reflexive (geometric s a m))
+      (NP.≤-reflexive (sym (Relation.Binary.PropositionalEquality.subst
+         (λ T → suc k * s * geo r T m + r ^ m ≡ T ^ m) re (geometric (suc k * s) r m))))))
+    where import Relation.Binary.PropositionalEquality
+
 -- θ = 1/4 (s = 1, f = 3), n = 3: geo = 16 + 12 + 9 = 37, and
 -- 1·37 + 27 = 64 = 4³; the expected number of trials is 37/16 ≤ 4.
 private
