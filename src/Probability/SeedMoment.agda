@@ -280,3 +280,37 @@ module ConditionalMoment (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
         (N.≤-reflexive (cong (_* mass (λ _ → 1)) (constant-product L)))))
 
   threshold = Bound.seed-free Free N L b shrink sound local
+
+-- A core is good exactly when its unnormalized conditional first moment
+-- is at most b times its mass. This makes zero-mass cores harmless.
+good-core : ℕ → List E → Bool
+good-core b t = total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ᵇ
+  b * mass (λ ω → bit (In t ω))
+
+-- Goodness of every suffix gives a hereditary condition for tuple peeling.
+good-suffixes : ℕ → List E → Bool
+good-suffixes b [] = good-core b []
+good-suffixes b (e ∷ t) = good-core b (e ∷ t) ∧ good-suffixes b t
+
+private
+  suffix-shrink : ∀ b e t → good-suffixes b (e ∷ t) ≡ true → good-suffixes b t ≡ true
+  suffix-shrink b e t eq with good-core b (e ∷ t) | good-suffixes b t
+  ... | true | true = refl
+
+  local-good : ∀ b t → good-suffixes b t ≡ true →
+    total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))
+  local-good b [] eq = N.≤ᵇ⇒≤ _ _ (subst Data.Bool.Base.T (sym eq) _)
+  local-good b (e ∷ t) eq with good-core b (e ∷ t) in h | good-suffixes b t
+  ... | true | true = N.≤ᵇ⇒≤ _ _ (subst Data.Bool.Base.T (sym h) _)
+
+-- The only remaining event-specific premise says that every occurring
+-- tuple of length at most L has no bad suffix on the selected outcomes.
+module GoodCoreBound (Nevent : Ω → Bool) (L b : ℕ)
+  (sound : ∀ t ω → Nevent ω ≡ true → In t ω ≡ true → good-suffixes b t ≡ true) where
+
+  private
+    module C = ConditionalMoment (good-suffixes b) Nevent L b (suffix-shrink b) sound
+      (λ t good _ → local-good b t good)
+
+  moment = C.restricted-moment
+  threshold = C.threshold
