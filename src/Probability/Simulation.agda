@@ -186,3 +186,21 @@ private
   open import Data.List.Base using (upTo)
   example-first : count (λ c → Data.Maybe.Base.is-just (FirstMatch.first ((_<ᵇ 2) ∷ (_≡ᵇ 3) ∷ []) c)) (upTo 5) ≡ 3
   example-first = refl
+
+-- Closure of pointwise domination. Maps need no lemma: an event on f(X) is
+-- the event E ∘ f on X, so `transfer-mult` applies to it directly.
+-- Products: domination by c₁ and c₂ of independent components gives
+-- domination by c₁c₂ of the product law, with totals multiplied
+-- (`product-domination`). With `transfer-mult` this bounds every event of
+-- the pair, including events that couple the components.
+product-domination : ∀ {X Y : Set} (real₁ ref₁ : X → ℕ) (real₂ ref₂ : Y → ℕ) c₁ c₂ D₁ D₂ R₁ R₂ →
+  (∀ x → real₁ x * R₁ ≤ c₁ * ref₁ x * D₁) → (∀ y → real₂ y * R₂ ≤ c₂ * ref₂ y * D₂) →
+  ∀ x y → (real₁ x * real₂ y) * (R₁ * R₂) ≤ (c₁ * c₂) * (ref₁ x * ref₂ y) * (D₁ * D₂)
+product-domination real₁ ref₁ real₂ ref₂ c₁ c₂ D₁ D₂ R₁ R₂ d₁ d₂ x y =
+  NP.≤-trans (NP.≤-reflexive (re (real₁ x) (real₂ y) R₁ R₂))
+    (NP.≤-trans (NP.*-mono-≤ (d₁ x) (d₂ y)) (NP.≤-reflexive (re′ c₁ (ref₁ x) D₁ c₂ (ref₂ y) D₂)))
+  where
+  re : ∀ a b r s → (a * b) * (r * s) ≡ (a * r) * (b * s)
+  re = solve-∀
+  re′ : ∀ c f d c′ f′ d′ → (c * f * d) * (c′ * f′ * d′) ≡ (c * c′) * (f * f′) * (d * d′)
+  re′ = solve-∀
