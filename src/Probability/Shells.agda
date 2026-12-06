@@ -70,6 +70,12 @@ private
     all-zeros (suc m) = cong suc (all-zeros m)
   prefix-zeros (suc c) m = prefix-zeros c m
 
+-- Vandermonde's convolution for arbitrary part sizes, with no bound on k.
+vandermonde : ∀ a b k → upto (λ j → choose a j * choose b (k ∸ j)) k ≡ choose (a + b) k
+vandermonde a b k = trans
+  (sym (cong₂ (λ x y → upto (λ j → choose x j * choose y (k ∸ j)) k) (prefix-weight a b) (prefix-zeros a b)))
+  (overlap-vandermonde (prefix a b) k)
+
 -- |prefix ∧ e| is the weight of the truncation.
 prefix-common : ∀ c m (e : Vector (c + m)) → common (prefix c m) e ≡ weight (truncate {c} {m} e)
 prefix-common zero m e = none m e
