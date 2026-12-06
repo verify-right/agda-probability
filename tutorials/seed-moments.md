@@ -31,3 +31,6 @@ same containment event; `no-longer` bounds the representative-list length by
 the original length. `deduplicated-tail-bound` uses those representatives in
 the moment bound. Deciding equality of support unions supplies the
 hypothesis for a finite hypergraph.
+A decidable relation may also be used when it only implies containment-event
+equality. `deduplicated-by-tail-bound` needs no completeness or equivalence
+laws for this relation; its soundness suffices for the coverage proof.
