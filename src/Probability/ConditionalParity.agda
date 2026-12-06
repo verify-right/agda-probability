@@ -89,6 +89,13 @@ forced-present-total n r = trans (count-cong (λ v → cong ((weight v ≡ᵇ su
   (trans (forced-present {n} (λ _ → true) r)
     (trans (count-cong (λ v → B.∧-identityʳ (weight v ≡ᵇ r)) (vectors n)) (fixed-weight-count n r)))
 
+-- An absent first bit also leaves exactly C(n,r) outcomes.
+forced-absent-total : ∀ n r →
+  count (λ v → (weight v ≡ᵇ r) ∧ not (v zero)) (vectors (suc n)) ≡ choose n r
+forced-absent-total n r = trans (count-cong (λ v → cong ((weight v ≡ᵇ r) ∧_) (sym (B.∧-identityʳ (not (v zero))))) (vectors (suc n)))
+  (trans (forced-absent {n} (λ _ → true) r)
+    (trans (count-cong (λ v → B.∧-identityʳ (weight v ≡ᵇ r)) (vectors n)) (fixed-weight-count n r)))
+
 -- The two parity classes on the remaining weight-r shell add to its size.
 forced-plus-unforced : ∀ {n} (A : Vector n) r →
   count (λ v → (weight v ≡ᵇ suc r) ∧ (v zero ∧ odd (common (cons true A) v))) (vectors (suc n)) +
