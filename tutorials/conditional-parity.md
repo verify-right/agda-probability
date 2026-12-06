@@ -70,3 +70,8 @@ the uniform law on its elements.
 absent-bit count to the actual uniform word law, assuming the conditioning
 event has nonzero probability. The four-bit example checks the normalized
 conditional probability `1/3` directly.
+`ConditionalWord.Present.in-mask` and `outside-mask` give the corresponding
+conditional probability identities when the selected coordinate is present.
+They require a nonzero conditioning probability and distinguish whether the
+coordinate belongs to the parity mask. Both four-bit examples have numerator
+2 and conditioning count 3.
