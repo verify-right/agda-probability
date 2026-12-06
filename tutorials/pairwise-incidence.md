@@ -35,8 +35,10 @@ first bound as `incidence-bound`, its exact-column form as
 finite Cauchy–Schwarz and the incidence moment identities in `WordMoments`.
 The triangle example checks equality. A list-decoding application must still
 show that distinct candidate words have the claimed pairwise agreement bound;
-if candidates have *at least* `a` agreements, it must also choose `a` of them
-for each candidate. The inequality alone is not a decoder or a soundness proof.
+[IncidenceSelection.agda](../src/Probability/IncidenceSelection.agda)
+constructively chooses `a` incidences per candidate when each has at least
+`a`, and proves the same bound. The inequality alone is not a decoder or a
+soundness proof.
 See Haböck, [*A summary on the FRI low degree test*, Appendix A](https://eprint.iacr.org/2022/1216).
 
 **Exercise.** Apply the unnormalized inequality with `n = 7`, `a = 3`, and
