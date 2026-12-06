@@ -113,3 +113,21 @@ inverse-histogram-bound a b r = subst (x ≤_) (inverse-histogram a b r)
     (QP.+-monoˡ-≤ x (ofℕ-nonneg (choose b (suc r)))))
   where
   x = ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
+
+normalized-inverse-bound : ∀ a b r →
+  {{positive : Q.Positive (ofℕ (choose (a + b) r))}} →
+  let shell⁻¹ = 1/_ (ofℕ (choose (a + b) r)) {{QP.pos⇒nonZero (ofℕ (choose (a + b) r)) {{positive}}}}
+  in ofℕ (suc a) Q.* (shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r) ≤
+     shell⁻¹ Q.* ofℕ (choose (suc a + b) (suc r))
+normalized-inverse-bound a b r {{positive}} = subst (_≤ h Q.* d) (reorder h v s)
+  (QP.*-monoˡ-≤-nonNeg h {{h-nonnegative}} (inverse-histogram-bound a b r))
+  where
+  shell = ofℕ (choose (a + b) r)
+  h = 1/_ shell {{QP.pos⇒nonZero shell {{positive}}}}
+  h-nonnegative : Q.NonNegative h
+  h-nonnegative = QP.pos⇒nonNeg h {{QP.1/pos⇒pos shell {{positive}}}}
+  v = ofℕ (suc a)
+  d = ofℕ (choose (suc a + b) (suc r))
+  s = upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
+  reorder : ∀ x y z → x Q.* (y Q.* z) ≡ y Q.* (x Q.* z)
+  reorder = solve-∀
