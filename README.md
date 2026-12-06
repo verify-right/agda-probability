@@ -193,7 +193,7 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
-[Probability/Simulation.agda](src/Probability/Simulation.agda): if $\mathrm{real}(x)\,R\le c\,\mathrm{ref}(x)\,D$ for every outcome (totals $D$, $R$), then $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)$ for every event (`transfer-mult`); factors multiply (`compose`). With domination only on a good set $G$, $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)+\Pr_{\mathrm{real}}(\neg G)$ (`transfer-mixed`). With pairwise disjoint acceptance tests, successful first-match searches are counted slot by slot (`FirstMatch.successes`).
+[Probability/Simulation.agda](src/Probability/Simulation.agda): if $\mathrm{real}(x)\,R\le c\,\mathrm{ref}(x)\,D$ for every outcome (totals $D$, $R$), then $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)$ for every event (`transfer-mult`); factors multiply (`compose`). With domination only on a good set $G$, $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)+\Pr_{\mathrm{real}}(\neg G)$ (`transfer-mixed`); such bounds compose as $C_1C_2$ with error $\varepsilon_1+C_1\varepsilon_2$ (`compose-mixed`). With pairwise disjoint acceptance tests, successful first-match searches are counted slot by slot (`FirstMatch.successes`).
 
 ## Provenance
 

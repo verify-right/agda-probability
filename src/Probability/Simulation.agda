@@ -78,6 +78,19 @@ module _ {X : Set} (xs : List X) where
       (NP.≤-trans (NP.*-monoˡ-≤ [ E x ] (dom x e)) (NP.≤-trans (NP.≤-reflexive (re₃ c (ref x) D [ E x ])) (NP.m≤m+n _ _)))
     point x false e = NP.≤-trans (NP.*-monoˡ-≤ R (NP.*-monoʳ-≤ (real x) (bit (E x)))) (NP.m≤n+m _ _)
 
+-- Mixed bounds compose. Laws given as masses with a common total (so a
+-- probability is mass / total and ε is scaled by the total): if
+-- P(E) ≤ C₁·Q(E) + ε₁ and Q(E) ≤ C₂·R(E) + ε₂ for every event, then
+-- P(E) ≤ C₁C₂·R(E) + (ε₁ + C₁ε₂) for every event (`compose-mixed`).
+compose-mixed : ∀ {Ev : Set} (P Q R : Ev → ℕ) C₁ C₂ ε₁ ε₂ →
+  (∀ E → P E ≤ C₁ * Q E + ε₁) → (∀ E → Q E ≤ C₂ * R E + ε₂) →
+  ∀ E → P E ≤ C₁ * C₂ * R E + (ε₁ + C₁ * ε₂)
+compose-mixed P Q R C₁ C₂ ε₁ ε₂ h₁ h₂ E =
+  NP.≤-trans (h₁ E) (NP.≤-trans (NP.+-monoˡ-≤ ε₁ (NP.*-monoʳ-≤ C₁ (h₂ E))) (NP.≤-reflexive (re C₁ C₂ (R E) ε₁ ε₂)))
+  where
+  re : ∀ a b r e₁ e₂ → a * (b * r + e₂) + e₁ ≡ a * b * r + (e₁ + a * e₂)
+  re = solve-∀
+
 -- Domination factors multiply.
 compose : ∀ {X : Set} (a b d : X → ℕ) c₁ c₂ A B D →
   (∀ x → a x * B ≤ c₁ * b x * A) → (∀ x → b x * D ≤ c₂ * d x * B) →
