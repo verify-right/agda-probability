@@ -2,11 +2,13 @@
 -- Finite hypergraph core representatives by support-union equality.
 module Probability.HypergraphCores where
 
-open import Data.Nat.Base using (ℕ; zero; suc)
+open import Data.Nat.Base using (ℕ; zero; suc; _≤_; _^_)
+import Data.Nat.Properties as N
 open import Data.Bool.Base using (Bool; not; _∧_; _∨_)
 import Data.Bool.Properties as B
 open import Data.Fin.Base using (zero; suc)
-open import Data.List.Base using (List; []; _∷_; map)
+open import Data.List.Base using (List; []; _∷_; map; length)
+import Data.List.Properties as ListProperties
 open import Data.Vec.Base using (Vec; tabulate; lookup)
 import Data.Vec.Properties as V
 open import Relation.Binary.Bundles using (DecSetoid)
@@ -20,6 +22,8 @@ open import Probability.FixedWeight using (Vector; tail)
 import Probability.JointInclusion as J
 import Probability.SeedMoment as S
 import Data.List.Membership.Propositional
+import Probability.Finite as F
+import Probability.FiniteCardinality as FC
 
 module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
   (μ : Vector n → ℕ) (a : E → ℕ) (Vtx : E → Vector n) where
@@ -73,6 +77,13 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
     support-vectors-distinct : Unique.Unique (Equality.setoid (Vec Bool n)) (map support Representatives.representatives)
     support-vectors-distinct = UniqueProperties.map⁺ (DecSetoid.setoid support-setoid)
       (Equality.setoid (Vec Bool n)) (λ eq → eq) distinct-supports
+    -- Each retained union is a different Boolean vector of length n.
+    support-count : length Representatives.representatives ≤ 2 ^ n
+    support-count = N.≤-trans
+      (N.≤-reflexive (sym (ListProperties.length-map support Representatives.representatives)))
+      (N.≤-trans (FC.Bound.unique-size (Equality.setoid (Vec Bool n)) (F.vectors≡ F.bool n)
+        (map support Representatives.representatives) support-vectors-distinct)
+        (N.≤-reflexive (F.vectors-size F.bool n)))
     tail-bound = EB.deduplicated-by-tail-bound _≈_ _≈?_ support-sound
 
 module Example where

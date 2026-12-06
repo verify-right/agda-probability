@@ -25,6 +25,7 @@ import Probability.FactorialMoments
 import Probability.FailureCount
 import Probability.Coverage
 import Probability.Finite
+import Probability.FiniteCardinality
 import Probability.FirstFailure
 import Probability.FixedWeight
 import Probability.Floyd

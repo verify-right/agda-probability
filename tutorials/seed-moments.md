@@ -42,3 +42,8 @@ Its one-vertex example has two edge labels with the same support: among the
 empty tuple and the two one-edge tuples, only two support descriptions remain.
 `Core.Bound.distinct-supports` proves pairwise distinctness of the retained
 unions, and `support-vectors-distinct` transfers it to their Boolean vectors.
+
+`Core.Bound.support-count` bounds the number of retained unions by `2^n`
+for `n` vertices. It applies the general finite-setoid result
+`FiniteCardinality.Bound.unique-size` to the distinct support vectors.
+The bound holds for every edge family; smaller bounds can use edge sizes.
