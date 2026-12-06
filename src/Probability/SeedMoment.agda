@@ -108,7 +108,7 @@ prod (suc k) β = β k * prod k β
 
 module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ → ℕ)
   (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
-  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → length t ≤ L → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
   (local : ∀ t → Free t ≡ true → length t < L →
      total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ β (length t) * mass (λ ω → bit (In t ω))) where
 
@@ -192,20 +192,20 @@ module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ →
     total (λ ω → total (λ t → μ ω * (bit (N ω) * (weightT t * bit (In t ω)))) (tuples L)) outcomes
       ≡⟨ total-swap _ outcomes (tuples L) ⟩
     total (λ t → total (λ ω → μ ω * (bit (N ω) * (weightT t * bit (In t ω)))) outcomes) (tuples L)
-      ≤⟨ total-mono (λ t → total-mono (λ ω → pointwise t ω) outcomes) (tuples L) ⟩
+      ≤⟨ total-mono-All (tuples L) (All.map (λ {t} eq → total-mono (pointwise t (N.≤-reflexive eq)) outcomes) (tuples-length L)) ⟩
     total (λ t → total (λ ω → weightT t * bit (Free t) * (μ ω * bit (In t ω))) outcomes) (tuples L)
       ≡⟨ total-cong (λ t → total-scale (weightT t * bit (Free t)) _ outcomes) (tuples L) ⟩
     Z L ∎
     where
     open N.≤-Reasoning
-    pointwise : ∀ t ω → μ ω * (bit (N ω) * (weightT t * bit (In t ω))) ≤ weightT t * bit (Free t) * (μ ω * bit (In t ω))
-    pointwise t ω with N ω in n | In t ω in i
+    pointwise : ∀ t → length t ≤ L → ∀ ω → μ ω * (bit (N ω) * (weightT t * bit (In t ω))) ≤ weightT t * bit (Free t) * (μ ω * bit (In t ω))
+    pointwise t le ω with N ω in n | In t ω in i
     ... | false | _ = N.≤-reflexive (trans (cong (μ ω *_) refl) (trans (N.*-zeroʳ (μ ω)) refl)) ⟨ N.≤-trans ⟩ z≤n
       where open import Function.Base using (_⟨_⟩_)
     ... | true | false = N.≤-reflexive (trans (cong (μ ω *_) (trans (N.+-identityʳ _) (N.*-zeroʳ (weightT t)))) (N.*-zeroʳ (μ ω)))
                           ⟨ N.≤-trans ⟩ z≤n
       where open import Function.Base using (_⟨_⟩_)
-    ... | true | true rewrite sound t ω n i = N.≤-reflexive (shape (μ ω) (weightT t))
+    ... | true | true rewrite sound t ω le n i = N.≤-reflexive (shape (μ ω) (weightT t))
       where
       shape : ∀ m w → m * (1 * (w * 1)) ≡ w * 1 * (m * 1)
       shape = solve-∀
@@ -242,7 +242,7 @@ module Levels (Free : List E → Bool) (N : Ω → Bool) (L : ℕ) (β : ℕ →
 -- Constant factor b: the seed-free bound T^L·μ(X ≥ T, no seed) ≤ b^L·μ(Ω).
 module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
   (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
-  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → length t ≤ L → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
   (local : ∀ t → Free t ≡ true → length t < L →
      total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))) where
 
@@ -262,7 +262,7 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
 -- https://arxiv.org/abs/1904.08212.
 module ConditionalMoment (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
   (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
-  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → length t ≤ L → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
   (local : ∀ t → Free t ≡ true → length t < L →
      total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))) where
 
@@ -306,7 +306,7 @@ private
 -- The only remaining event-specific premise says that every occurring
 -- tuple of length at most L has no bad suffix on the selected outcomes.
 module GoodCoreBound (Nevent : Ω → Bool) (L b : ℕ)
-  (sound : ∀ t ω → Nevent ω ≡ true → In t ω ≡ true → good-suffixes b t ≡ true) where
+  (sound : ∀ t ω → length t ≤ L → Nevent ω ≡ true → In t ω ≡ true → good-suffixes b t ≡ true) where
 
   private
     module C = ConditionalMoment (good-suffixes b) Nevent L b (suffix-shrink b) sound
