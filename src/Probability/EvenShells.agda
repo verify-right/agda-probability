@@ -107,3 +107,25 @@ module Example where
   seven = refl
   seven-bound : count (union {4} 1) (vectors 4) ≤ upto (λ j → choose 4 (2 * j)) 1
   seven-bound = union-count 4 1
+
+-- The shell predicate depends only on the pointwise word.
+union-cong : ∀ {n} {x y : Vector n} → (∀ i → x i ≡ y i) → ∀ r → union r x ≡ union r y
+union-cong {x = x} {y} eq zero = cong (_≡ᵇ 0) (Probability.FixedWeight.weight-cong eq)
+union-cong {x = x} {y} eq (suc r) =
+  Relation.Binary.PropositionalEquality.cong₂ _∨_ (union-cong eq r)
+    (cong (λ z → z ≡ᵇ 2 * suc r) (Probability.FixedWeight.weight-cong eq))
+
+-- The same bound for the finite vector enumeration used by tuple images.
+open import Data.Vec.Base using (lookup)
+open import Probability.Finite using (Finite; vectors≡; bool)
+open import Probability.WordEnumeration using (sum-words)
+
+vector-union-count : ∀ n r → count (λ v → union r (lookup v)) (Finite.elements (vectors≡ bool n)) ≤
+  upto (λ j → choose n (2 * j)) r
+vector-union-count n r = N.≤-trans (N.≤-reflexive equal) (union-count n r)
+  where
+  equal : count (λ v → union r (lookup v)) (Finite.elements (vectors≡ bool n)) ≡ count (union r) (vectors n)
+  equal = trans (count-total _ (Finite.elements (vectors≡ bool n)))
+    (trans (sum-words n (λ x → if union r x then 1 else 0)
+      (λ eq → cong (λ z → if z then 1 else 0) (union-cong eq r)))
+      (sym (count-total (union r) (vectors n))))

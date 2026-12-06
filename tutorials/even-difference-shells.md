@@ -16,3 +16,7 @@ The bound is a combinatorial ingredient in the key-aware error-set count of
 [*HQC Beyond the BSC*](https://eprint.iacr.org/2025/648), Theorem 1. It is
 an upper bound: not every even shell in the sum must be attainable for every
 choice of `n` and `r`.
+
+`vector-union-count` transfers the bound to the finite vector enumeration
+used for constrained tuple images. It reuses the pointwise enumeration
+equivalence rather than repeating the shell count.
