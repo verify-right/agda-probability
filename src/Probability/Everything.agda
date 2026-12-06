@@ -79,3 +79,5 @@ import Probability.ReliabilityTails
 import Probability.DifferenceShell
 
 import Probability.OverlapWitness
+
+import Probability.ParityOrder
