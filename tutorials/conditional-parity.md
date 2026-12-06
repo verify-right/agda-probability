@@ -52,3 +52,6 @@ The same coordinate transport proves `forced-any-outside` and `absent-any`.
 The first preserves tail parity when the forced coordinate lies outside the
 mask; the second does so when the coordinate is absent, for any mask. Their
 four-position examples have counts 2 and 1 respectively.
+`absent-any-total` counts the conditioning event for an absent coordinate as
+`C(n,r)`, matching the tail count. In the example the absent-coordinate odd
+count is 1 and its conditioning count is 3.

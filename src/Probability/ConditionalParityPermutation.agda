@@ -10,7 +10,7 @@ import Data.Fin.Permutation.Components as PC
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Probability.FixedWeight using (Vector; cons; tail; weight; weight-cong; weight-permute; common; common-permute; odd; vectors; count; count-cong)
 open import Probability.WordSums using (count-permute)
-open import Probability.ConditionalParity using (forced-present-odd; forced-present-outside; forced-absent-odd; forced-present-total; forced-plus-unforced)
+open import Probability.ConditionalParity using (forced-present-odd; forced-present-outside; forced-absent-odd; forced-present-total; forced-absent-total; forced-plus-unforced)
 
 swap-mask : ∀ {n} → Vector (suc n) → Fin (suc n) → Vector (suc n)
 swap-mask A i j = A ((transpose zero i) ⟨$⟩ˡ j)
@@ -81,6 +81,19 @@ forced-any-total {n} i r = trans (sym (count-permute π p ext))
   point : ∀ v → p (λ j → v (π ⟨$⟩ʳ j)) ≡ ((weight v ≡ᵇ suc r) ∧ v zero)
   point v = cong₂ _∧_ (cong (_≡ᵇ suc r) (weight-permute π v)) (cong v (PC.transpose[i,j,j]≡i zero i))
 
+-- The absent-coordinate conditioning count is invariant under relabelling.
+absent-any-total : ∀ {n} (i : Fin (suc n)) r →
+  count (λ v → (weight v ≡ᵇ r) ∧ not (v i)) (vectors (suc n)) ≡ Probability.FixedWeight.choose n r
+absent-any-total {n} i r = trans (sym (count-permute π p ext))
+  (trans (count-cong point (vectors (suc n))) (forced-absent-total n r))
+  where
+  π = transpose zero i
+  p = λ v → (weight v ≡ᵇ r) ∧ not (v i)
+  ext : ∀ {u v} → (∀ j → u j ≡ v j) → p u ≡ p v
+  ext eq = cong₂ _∧_ (cong (_≡ᵇ r) (weight-cong eq)) (cong not (eq i))
+  point : ∀ v → p (λ j → v (π ⟨$⟩ʳ j)) ≡ ((weight v ≡ᵇ r) ∧ not (v zero))
+  point v = cong₂ _∧_ (cong (_≡ᵇ r) (weight-permute π v)) (cong (λ z → not (v z)) (PC.transpose[i,j,j]≡i zero i))
+
 open import Data.Nat.Base using (_*_; _∸_)
 open import Data.Bool.Base using (if_then_else_)
 open import Probability.FixedWeight using (choose; zeros; upto)
@@ -118,3 +131,5 @@ module Example where
   outside-coordinate = trans (forced-any-outside A (suc (suc zero)) 1 refl) refl
   absent-coordinate : count (λ v → (weight v ≡ᵇ 1) ∧ (not (v (suc zero)) ∧ odd (common A v))) (vectors 4) ≡ 1
   absent-coordinate = trans (absent-any A (suc zero) 1) refl
+  absent-conditioning-count : count (λ v → (weight v ≡ᵇ 1) ∧ not (v (suc zero))) (vectors 4) ≡ 3
+  absent-conditioning-count = absent-any-total {n = 3} (suc zero) 1
