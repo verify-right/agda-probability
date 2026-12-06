@@ -184,3 +184,20 @@ chebyshev d f a 0≤a = markov g _ (a ℚ.* a) (nonneg d) (λ i → square-nonne
   g i = (f i ℚ.- mean d f) ℚ.* (f i ℚ.- mean d f)
   large : ∀ i → does (a QP.≤? ∣ f i ℚ.- mean d f ∣) ≡ true → a ℚ.* a ≤ g i
   large i h = square-mono (f i ℚ.- mean d f) 0≤a (dec-true (a QP.≤? ∣ f i ℚ.- mean d f ∣) h)
+
+------------------------------------------------------------------------
+-- A finite mixture is bounded by the largest conditional value.
+
+maximum : ∀ {n} → (Fin (suc n) → ℚ) → ℚ
+maximum {zero} f = f zero
+maximum {suc n} f = f zero ℚ.⊔ maximum (λ i → f (suc i))
+
+bounded-by-maximum : ∀ {n} (f : Fin (suc n) → ℚ) i → f i ≤ maximum f
+bounded-by-maximum {zero} f zero = QP.≤-refl
+bounded-by-maximum {suc n} f zero = QP.p≤p⊔q (f zero) _
+bounded-by-maximum {suc n} f (suc i) = QP.≤-trans
+  (bounded-by-maximum (λ j → f (suc j)) i) (QP.p≤q⊔p (f zero) _)
+
+
+expectation-maximum : ∀ {n} (d : Distribution (suc n)) f → E (weights d) f ≤ maximum f
+expectation-maximum d f = E-upper (maximum f) (nonneg d) (normalized d) (bounded-by-maximum f)
