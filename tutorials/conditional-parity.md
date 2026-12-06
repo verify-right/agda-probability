@@ -20,3 +20,9 @@ This is a finite counting step related to Appendix A.1 of
 coordinate and assumes the mask contains it. It does not assume independence
 between the remaining coordinates or prove the paper's decoder-error
 probabilities.
+
+`forced-present` and `forced-absent` establish the tail law for any Boolean
+observation. `forced-present-outside` shows that forcing a selected position
+outside the mask leaves parity unchanged; `forced-absent-odd` shows the same
+when the position is absent, whether or not it belongs to the mask. The
+parity-flip and conditioning-count proofs reuse the general tail law.
