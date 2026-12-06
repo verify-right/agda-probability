@@ -12,7 +12,7 @@ Their total is `6`, so `E[X] = 6 / 6 = 1`. What is the average of
 it is `1 / 6`.
 
 For `n` positions, a fixed set `A`, and a uniform `w`-subset `V`, let
-`X = |A ∩ V|`. For `k ≤ w` and `k ≤ |A|`, count pairs `(S, V)` with
+`X = |A ∩ V|`. For `k ≤ w`, count pairs `(S, V)` with
 `S ⊆ A ∩ V` and `|S| = k` in two ways. For each `V` there are `C(X, k)`
 choices of `S`. Alternatively, choose `S` in `C(|A|, k)` ways, then choose
 the remaining `w − k` members of `V` from the other `n − k` positions. Thus
@@ -27,9 +27,8 @@ argument uses sampling without replacement; it does not assume coordinate
 independence.
 
 [HypergeometricMoments.agda](../src/Probability/HypergeometricMoments.agda)
-proves the count as `overlap-binomial-moment-n`, writing `w = k + r`. It
-also proves `overlap-binomial-moment`, whose form remains valid without the
-assumption `k ≤ |A|`. The proof evaluates the existing overlap histogram,
+proves the count as `overlap-binomial-moment-n`, writing `w = k + r`. `overlap-binomial-moment-general` removes the assumption `k ≤ |A|`: when
+it fails, both sides vanish. The proof evaluates the existing overlap histogram,
 shifts away terms below `k`, applies the nested-subset identity, and sums by
 Vandermonde's convolution. The small example above is checked by computation.
 These are exact finite counting statements; normalization and asymptotic tail
