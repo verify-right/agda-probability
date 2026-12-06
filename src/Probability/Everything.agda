@@ -4,6 +4,8 @@ module Probability.Everything where
 
 import Matrix.Base
 import Matrix.Ring
+import Probability.BernoulliTail
+import Probability.BernoulliTailExample
 import Probability.Bonferroni
 import Probability.CauchySchwarz
 import Probability.Characters
