@@ -73,3 +73,5 @@ import Probability.WordMoments
 import Probability.XorKernel
 import Probability.WordSums
 import Probability.RandomOracleExample
+import Probability.AdjacentShells
+import Probability.ReliabilityTails
