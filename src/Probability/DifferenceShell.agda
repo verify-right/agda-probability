@@ -54,3 +54,15 @@ witness : ∀ {n} (u : Vector n) w k → pairs u w ≡ suc k →
   Any (λ a → T (predicate u w a)) (vectors n)
 witness u w k positive = count-present (λ a → decide (predicate u w a)) (vectors _)
   (trans (count-cong (λ a → decided (predicate u w a)) (vectors _)) positive)
+
+open import Probability.FixedWeight using (common)
+open import Probability.WordMoments using (xor-weight)
+import Data.Nat.Properties as N
+open import Relation.Binary.PropositionalEquality using (cong; cong₂)
+
+-- Equal weights split the difference support evenly between the words.
+balanced : ∀ {n} (u a : Vector n) w → weight a ≡ w →
+  weight (λ i → u i xor a i) ≡ w → weight u ≡ 2 * common u a
+balanced u a w aw bw = N.+-cancelʳ-≡ w (weight u) (2 * common u a)
+  (trans (sym (trans (xor-weight u a) (cong (weight u +_) aw)))
+    (trans (cong (_+ 2 * common u a) bw) (N.+-comm w (2 * common u a))))
