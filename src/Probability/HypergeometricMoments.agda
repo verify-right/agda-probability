@@ -9,7 +9,7 @@ import Data.Nat.Properties as N
 open import Data.Bool.Base using (if_then_else_)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
-open import Probability.FixedWeight using (Vector; weight; zeros; common; vectors; choose; total; upto; upto-shift-zero; weighted-overlap)
+open import Probability.FixedWeight using (Vector; weight; zeros; common; vectors; choose; total; upto; upto-shift-zero; upto-suc-shift; weighted-overlap)
 open import Probability.SliceMoments using (choose-above; choose-incidence)
 open import Probability.Shells using (vandermonde)
 open import Probability.WordMoments using (weight-zeros)
@@ -50,6 +50,17 @@ binomial-histogram a b k r = trans (upto-shift-zero f k r zeroes)
     where
     arrange : ∀ x y z → x * (y * z) ≡ (y * x) * z
     arrange = solve-∀
+
+-- Numerator in the inverse-moment calculation: add one distinguished
+-- marked position, then separate samples that omit all marked positions.
+inverse-numerator : ∀ a b r →
+  choose b (suc r) + upto (λ j → choose (suc a) (suc j) * choose b (r ∸ j)) r ≡
+  choose (suc a + b) (suc r)
+inverse-numerator a b r = trans
+  (cong (_+ upto (λ j → choose (suc a) (suc j) * choose b (r ∸ j)) r)
+    (sym (N.*-identityˡ (choose b (suc r)))))
+  (trans (sym (upto-suc-shift (λ j → choose (suc a) j * choose b (suc r ∸ j)) r))
+    (vandermonde (suc a) b (suc r)))
 
 -- Unnormalized E[C(X,k)] for X = |A ∩ V|, |V| = k+r.
 -- Divide by C(n,k+r) only when that shell has positive size.
