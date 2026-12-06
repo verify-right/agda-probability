@@ -198,6 +198,7 @@ checks every module.
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
 [Probability/Simulation.agda](src/Probability/Simulation.agda): if $\mathrm{real}(x)\,R\le c\,\mathrm{ref}(x)\,D$ for every outcome (totals $D$, $R$), then $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)$ for every event (`transfer-mult`); factors multiply (`compose`). With domination only on a good set $G$, $\Pr_{\mathrm{real}}(E)\le c\Pr_{\mathrm{ref}}(E)+\Pr_{\mathrm{real}}(\neg G)$ (`transfer-mixed`); such bounds compose as $C_1C_2$ with error $\varepsilon_1+C_1\varepsilon_2$ (`compose-mixed`). With pairwise disjoint acceptance tests, successful first-match searches are counted slot by slot (`FirstMatch.successes`).
+[Probability/XorKernel.agda](src/Probability/XorKernel.agda): for any fixed word $A$, the uniform weight-$b$ words $v$ with $|A\oplus v|=z$ number $\sum_{j:\,|A|+b=z+2j}\binom{|A|}{j}\binom{n-|A|}{b-j}$ (`xor-kernel`). One operand uniform given its weight suffices for the hypergeometric weight transition; this corrects Proposition 5 of ePrint 2026/795.
 
 ## Provenance
 
