@@ -4,9 +4,12 @@
 -- https://arxiv.org/abs/1809.03546
 module Probability.HypergeometricInverse where
 
-open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_)
-open import Data.Rational.Base as Q using (ℚ; 0ℚ; 1ℚ; 1/_; _/_; _≤_)
+open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _∸_; _≤_; _<_)
+open import Data.Rational.Base as Q using (ℚ; 0ℚ; 1ℚ; 1/_; _/_)
 open import Data.Integer.Base using (+_)
+import Data.Nat.Properties as NP
+open import Data.Product.Base using (_,_ )
+open import Probability.ParityMonotone using (positive)
 import Data.Rational.Properties as QP
 open import Data.Rational.Tactic.RingSolver using (solve-∀)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂; subst)
@@ -106,10 +109,10 @@ example-sum = refl
 
 -- Discarding the nonnegative excluded-shell term yields an upper bound.
 inverse-histogram-bound : ∀ a b r →
-  ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r ≤
+  ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r Q.≤
   ofℕ (choose (suc a + b) (suc r))
-inverse-histogram-bound a b r = subst (x ≤_) (inverse-histogram a b r)
-  (subst (_≤ ofℕ (choose b (suc r)) Q.+ x) (QP.+-identityˡ x)
+inverse-histogram-bound a b r = subst (x Q.≤_) (inverse-histogram a b r)
+  (subst (Q._≤ ofℕ (choose b (suc r)) Q.+ x) (QP.+-identityˡ x)
     (QP.+-monoˡ-≤ x (ofℕ-nonneg (choose b (suc r)))))
   where
   x = ofℕ (suc a) Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r
@@ -117,9 +120,9 @@ inverse-histogram-bound a b r = subst (x ≤_) (inverse-histogram a b r)
 normalized-inverse-bound : ∀ a b r →
   {{positive : Q.Positive (ofℕ (choose (a + b) r))}} →
   let shell⁻¹ = 1/_ (ofℕ (choose (a + b) r)) {{QP.pos⇒nonZero (ofℕ (choose (a + b) r)) {{positive}}}}
-  in ofℕ (suc a) Q.* (shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r) ≤
+  in ofℕ (suc a) Q.* (shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r) Q.≤
      shell⁻¹ Q.* ofℕ (choose (suc a + b) (suc r))
-normalized-inverse-bound a b r {{positive}} = subst (_≤ h Q.* d) (reorder h v s)
+normalized-inverse-bound a b r {{positive}} = subst (Q._≤ h Q.* d) (reorder h v s)
   (QP.*-monoˡ-≤-nonNeg h {{h-nonnegative}} (inverse-histogram-bound a b r))
   where
   shell = ofℕ (choose (a + b) r)
@@ -163,10 +166,10 @@ shell-ratio n r {{nz}} = trans (sym (QP.*-identityˡ (h Q.* d′)))
 inverse-moment-upper : ∀ a b r →
   {{positive : Q.Positive (ofℕ (choose (a + b) r))}} →
   let shell⁻¹ = 1/_ (ofℕ (choose (a + b) r)) {{QP.pos⇒nonZero (ofℕ (choose (a + b) r)) {{positive}}}}
-  in shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r ≤
+  in shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r Q.≤
      ofℕ (suc (a + b)) Q.* reciprocal r Q.* reciprocal a
-inverse-moment-upper a b r {{positive}} = subst (_≤ rhs) left
-  (subst (v Q.* (vA Q.* moment) ≤_) right
+inverse-moment-upper a b r {{positive}} = subst (Q._≤ rhs) left
+  (subst (v Q.* (vA Q.* moment) Q.≤_) right
     (QP.*-monoˡ-≤-nonNeg v {{v-nonnegative}} (normalized-inverse-bound a b r {{positive}})))
   where
   shell = ofℕ (choose (a + b) r)
@@ -187,3 +190,19 @@ inverse-moment-upper a b r {{positive}} = subst (_≤ rhs) left
     where
     reorder : ∀ x y z → x Q.* (y Q.* z) ≡ (y Q.* z) Q.* x
     reorder = solve-∀
+
+-- Sampling at most the population size gives a positive shell count.
+choose-positive : ∀ n r → r ≤ n → 0 < choose n r
+choose-positive n r le with NP.m≤n⇒∃[o]m+o≡n le
+... | o , eq = subst (λ m → 0 < choose m r) eq (positive r o)
+
+shell-positive : ∀ n r → r ≤ n → Q.Positive (ofℕ (choose n r))
+shell-positive n r le with choose n r | choose-positive n r le
+... | zero | ()
+... | suc k | _ = ofℕ-suc-positive k
+
+inverse-moment-upper-valid : ∀ a b r (valid : r ≤ a + b) →
+  let shell⁻¹ = 1/_ (ofℕ (choose (a + b) r)) {{QP.pos⇒nonZero (ofℕ (choose (a + b) r)) {{shell-positive (a + b) r valid}}}}
+  in shell⁻¹ Q.* upTo (λ j → ofℕ (choose a j) Q.* reciprocal j Q.* ofℕ (choose b (r ∸ j))) r Q.≤
+     ofℕ (suc (a + b)) Q.* reciprocal r Q.* reciprocal a
+inverse-moment-upper-valid a b r valid = inverse-moment-upper a b r {{shell-positive (a + b) r valid}}
