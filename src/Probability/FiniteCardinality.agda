@@ -36,15 +36,38 @@ module Bound {ℓ} (S : Setoid 0ℓ ℓ) (F : Finite S) where
     none : count (λ z → does (x ≟ z)) ys ≡ 0
     none = count-absent (x ≟_) ys not-in-tail
 
-  -- Count equal pairs in both orders and use each enumeration fibre once.
-  unique-size : ∀ xs → Unique.Unique S xs → length xs ≤ size
-  unique-size xs unique = N.≤-trans (N.≤-reflexive (sym (total-one xs)))
+  -- A unique list whose elements satisfy a predicate is bounded by the
+  -- number of matching points in the finite enumeration.
+  unique-filter-size : ∀ (p : Carrier → Data.Bool.Base.Bool) →
+    (∀ {x y} → x ≈ y → p x ≡ p y) → ∀ xs → Unique.Unique S xs →
+    All (λ x → p x ≡ Data.Bool.Base.true) xs →
+    length xs ≤ count p elements
+  unique-filter-size p respects xs unique all-p = N.≤-trans (N.≤-reflexive (sym (total-one xs)))
     (N.≤-trans (N.≤-reflexive (total-cong (λ x → sym (trans (sym (count-total _ elements)) (once x))) xs))
       (N.≤-trans (N.≤-reflexive (total-swap (λ x y → if does (x ≟ y) then 1 else 0) xs elements))
-        (N.≤-trans (total-mono point elements) (N.≤-reflexive (total-one elements)))))
+        (N.≤-trans (total-mono point elements) (N.≤-reflexive (sym (count-total p elements))))))
     where
-    point : ∀ y → total (λ x → if does (x ≟ y) then 1 else 0) xs ≤ 1
-    point y = subst (_≤ 1)
+    point : ∀ y → total (λ x → if does (x ≟ y) then 1 else 0) xs ≤ (if p y then 1 else 0)
+    point y with p y in py
+    ... | Data.Bool.Base.true = subst (_≤ 1)
       (trans (count-total (λ x → does (y ≟ x)) xs)
         (total-cong (λ x → cong (λ z → if z then 1 else 0) (does-sym y x)) xs))
       (count-unique y xs unique)
+    ... | Data.Bool.Base.false = N.≤-reflexive (trans (sym (trans (count-total (λ x → does (y ≟ x)) xs)
+      (total-cong (λ x → cong (λ z → if z then 1 else 0) (does-sym y x)) xs)))
+      (count-absent (y ≟_) xs absent))
+      where
+      absent : Any (y ≈_) xs → Data.Empty.⊥
+      absent hit with lookup-all all-p hit
+      ... | x , px , y≈x with trans (sym py) (trans (respects y≈x) px)
+      ... | ()
+
+  -- The unrestricted bound is the constant-true specialization.
+  unique-size : ∀ xs → Unique.Unique S xs → length xs ≤ size
+  unique-size xs unique = N.≤-trans
+    (unique-filter-size (λ _ → Data.Bool.Base.true) (λ _ → refl) xs unique (all-true xs))
+    (N.≤-reflexive (trans (count-total (λ _ → Data.Bool.Base.true) elements) (total-one elements)))
+    where
+    all-true : ∀ ys → All (λ _ → Data.Bool.Base.true ≡ Data.Bool.Base.true) ys
+    all-true [] = All.[]
+    all-true (y ∷ ys) = refl All.∷ all-true ys
