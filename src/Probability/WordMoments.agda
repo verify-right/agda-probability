@@ -23,7 +23,7 @@ open import Data.Bool.Base using (T)
 open import Relation.Nullary.Decidable using (yes; no)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Probability.FixedWeight
-  using (Vector; tail; weight; zeros; common; vectors; count; total; upto; choose; odd; weight-cong; odd-overlap; count-cong)
+  using (Vector; tail; weight; zeros; common; vectors; count; total; upto; choose; odd; weight-cong; odd-overlap; count-cong; count-total; total-cong)
 import Algebra.Properties.Semiring.Sum NP.+-*-semiring as Σ
 open Σ using (sum)
 
@@ -146,6 +146,19 @@ weight-square v = trans (cong₂ _*_ (weight-sum v) (weight-sum v))
 total-sum : ∀ {A : Set} {k} (f : A → Fin k → ℕ) xs → total (λ x → sum (f x)) xs ≡ sum (λ i → total (λ x → f x i) xs)
 total-sum {k = k} f [] = sym (Σ.sum-replicate-zero k)
 total-sum f (x ∷ xs) = trans (cong (sum (f x) +_) (total-sum f xs)) (sym (Σ.∑-distrib-+ (f x) (λ i → total (λ y → f y i) xs)))
+
+-- Σ_x |f x| = Σ_i #{f_i}, Σ_x |f x|² = Σ_i Σ_j #{f_i ∧ f_j}.
+by-coordinates : ∀ {A : Set} {n} (f : A → Vector n) xs → total (λ x → weight (f x)) xs ≡ Σ.sum (λ i → count (λ x → f x i) xs)
+by-coordinates f xs = trans (total-cong (λ x → weight-sum (f x)) xs)
+  (trans (total-sum (λ x i → if f x i then 1 else 0) xs) (Σ.sum-cong-≗ (λ i → sym (count-total (λ x → f x i) xs))))
+
+by-pairs : ∀ {A : Set} {n} (f : A → Vector n) xs →
+  total (λ x → weight (f x) * weight (f x)) xs ≡ Σ.sum (λ i → Σ.sum (λ j → count (λ x → f x i ∧ f x j) xs))
+by-pairs {n = n} f xs = trans (total-cong (λ x → weight-square (f x)) xs)
+  (trans (total-sum (λ x i → Σ.sum {n} (λ j → if f x i ∧ f x j then 1 else 0)) xs)
+    (Σ.sum-cong-≗ (λ i → trans (total-sum (λ x j → if f x i ∧ f x j then 1 else 0) xs)
+      (Σ.sum-cong-≗ (λ j → sym (count-total (λ x → f x i ∧ f x j) xs))))))
+
 
 ------------------------------------------------------------------------
 -- Odd overlaps.
