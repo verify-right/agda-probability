@@ -85,3 +85,5 @@ import Probability.ParityOrder
 import Probability.Sandwich
 
 import Probability.SandwichExample
+
+import Probability.HypergeometricMoments
