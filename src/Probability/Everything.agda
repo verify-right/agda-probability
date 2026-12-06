@@ -87,3 +87,5 @@ import Probability.Sandwich
 import Probability.SandwichExample
 
 import Probability.HypergeometricMoments
+
+import Probability.SharedCoins
