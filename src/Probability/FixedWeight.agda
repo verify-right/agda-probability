@@ -195,6 +195,13 @@ hypergeometric {zero} A zero (suc k) = refl
 hypergeometric {zero} A (suc j) k = refl
 hypergeometric {suc n} A j k = hypergeometric-cons (A zero) (tail A) j k (hypergeometric (tail A))
 
+-- Exact overlap histogram entry at any j no larger than the sample weight.
+overlap-count : ∀ {n} (A : Vector n) r j → j ℕ.≤ r →
+  count (Event A r j) (vectors n) ≡ choose (weight A) j * choose (zeros A) (r ℕ.∸ j)
+overlap-count {n} A r j j≤r =
+  trans (count-cong (λ v → cong (λ z → Event A z j v) (sym (NP.m+[n∸m]≡n j≤r))) (vectors n))
+    (hypergeometric A j (r ℕ.∸ j))
+
 -- There are C(n, b) vectors of weight b.
 fixed-weight-count : ∀ n b → count (λ v → weight v ≡ᵇ b) (vectors n) ≡ choose n b
 fixed-weight-count n b = trans (count-cong (λ v → sym (trans (cong ((weight v ≡ᵇ b) ∧_) (none v)) (∧-true _))) (vectors n))
@@ -332,8 +339,7 @@ overlap-law {n} A b f = trans (by-common A b f (vectors n)) (upto-cong′ b (λ 
                         ≡ (if f j then choose (weight A) j * choose (zeros A) (b ℕ.∸ j) else 0)
   term j j≤b with f j
   ... | false = refl
-  ... | true = trans (count-cong (λ v → cong (λ c → (weight v ≡ᵇ c) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
-                     (hypergeometric A j (b ℕ.∸ j))
+  ... | true = overlap-count A b j j≤b
 
 -- Vandermonde's convolution, indexed by the two parts of a fixed vector.
 -- It follows by partitioning all weight-b words by their overlap with A.
@@ -350,8 +356,7 @@ weighted-overlap : ∀ {n} (A : Vector n) b (f : ℕ → ℕ) →
 weighted-overlap {n} A b f = trans (total-cong point (vectors n))
   (trans (total-upto (λ j v → if Event A b j v then f j else 0) b (vectors n))
     (upto-cong-b b (λ j j≤b → trans (count-scale (Event A b j) (f j) (vectors n))
-      (cong (f j *_) (trans (count-cong (λ v → cong (λ z → (weight v ≡ᵇ z) ∧ (common A v ≡ᵇ j)) (sym (NP.m+[n∸m]≡n j≤b))) (vectors n))
-        (hypergeometric A j (b ℕ.∸ j)))))))
+      (cong (f j *_) (overlap-count A b j j≤b)))))
   where
   upto-cong-b : ∀ k {g h : ℕ → ℕ} → (∀ j → j ℕ.≤ k → g j ≡ h j) → upto g k ≡ upto h k
   upto-cong-b zero eq = eq 0 ℕ.z≤n
