@@ -22,6 +22,7 @@ import Probability.Examples
 import Probability.FactorialInversion
 import Probability.FactorialMoments
 import Probability.FailureCount
+import Probability.Coverage
 import Probability.Finite
 import Probability.FirstFailure
 import Probability.FixedWeight
@@ -31,12 +32,14 @@ import Probability.FloydSupport
 import Probability.Generating
 import Probability.HypergraphMoment
 import Probability.Joint
+import Probability.Injective
 import Probability.JointInclusion
 import Probability.Krawtchouk
 import Probability.Lemire
 import Probability.Majorant
 import Probability.ListTotals
 import Probability.MixedEnergyExample
+import Probability.Occupancy
 import Probability.Order
 import Probability.PairOverlap
 import Probability.Parity
