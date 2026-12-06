@@ -23,11 +23,12 @@ module Probability.Shells where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc; _+_; _*_; _∸_; _≡ᵇ_)
 import Data.Nat.Properties as NP
-open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.Fin.Base using (Fin; zero; suc; _↑ˡ_)
 open import Data.Bool.Base using (Bool; true; false; _∧_; _xor_; if_then_else_; T)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
 open import Probability.FixedWeight
+import Probability.WordMoments
+import Probability.XorKernel
 
 -- Coordinatewise sum over F₂.
 _⊕_ : ∀ {n} → Vector n → Vector n → Vector n
@@ -35,43 +36,13 @@ _⊕_ : ∀ {n} → Vector n → Vector n → Vector n
 
 -- |u + v| + 2|u ∧ v| = |u| + |v|.
 weight-xor : ∀ {n} (u v : Vector n) → weight (u ⊕ v) + 2 * common u v ≡ weight u + weight v
-weight-xor {zero} u v = refl
-weight-xor {suc n} u v with u zero | v zero | weight-xor (tail u) (tail v)
-... | false | false | ih = ih
-... | true | false | ih = cong suc ih
-... | false | true | ih = trans (cong suc ih) (sym (NP.+-suc _ _))
-... | true | true | ih = trans (step _ _) (trans (cong (λ x → suc (suc x)) ih) (sym (NP.+-suc (suc _) _)))
-  where
-  step : ∀ a c → a + 2 * suc c ≡ suc (suc (a + 2 * c))
-  step = solve-∀
-
-private
-  ≡ᵇ-cancel : ∀ k a b → (k + a ≡ᵇ k + b) ≡ (a ≡ᵇ b)
-  ≡ᵇ-cancel zero a b = refl
-  ≡ᵇ-cancel (suc k) a b = ≡ᵇ-cancel k a b
-
-  true⇒T : ∀ {x} → x ≡ true → T x
-  true⇒T refl = _
-
-  -- For |v| = b: |u + v| = w ⇔ |u| + b = w + 2|u ∧ v|.
-  condition : ∀ {n} (u v : Vector n) b w →
-    ((weight v ≡ᵇ b) ∧ (weight (u ⊕ v) ≡ᵇ w)) ≡ ((weight v ≡ᵇ b) ∧ (weight u + b ≡ᵇ w + 2 * common u v))
-  condition u v b w with weight v ≡ᵇ b in e
-  ... | false = refl
-  ... | true = trans (sym (trans (cong (_≡ᵇ (w + 2 * common u v)) (trans (cong (weight u +_) (sym |v|≡b)) (sym (weight-xor u v))))
-                                 (trans (cong (λ x → x ≡ᵇ (w + 2 * common u v)) (NP.+-comm _ (2 * common u v)))
-                                 (trans (cong ((2 * common u v + weight (u ⊕ v)) ≡ᵇ_) (NP.+-comm w _))
-                                        (≡ᵇ-cancel (2 * common u v) (weight (u ⊕ v)) w)))))
-                     refl
-    where
-    |v|≡b = NP.≡ᵇ⇒≡ (weight v) b (true⇒T e)
+weight-xor = Probability.WordMoments.xor-weight
 
 -- Radial convolution: |{v : |v| = b, |u + v| = w}| = Σ_{j ≤ b} [|u| + b = w + 2j]·C(|u|, j)·C(zeros u, b − j).
 sum-law : ∀ {n} (u : Vector n) b w →
   count (λ v → (weight v ≡ᵇ b) ∧ (weight (u ⊕ v) ≡ᵇ w)) (vectors n)
     ≡ upto (λ j → if weight u + b ≡ᵇ w + 2 * j then choose (weight u) j * choose (zeros u) (b ∸ j) else 0) b
-sum-law {n} u b w = trans (count-cong (λ v → condition u v b w) (vectors n))
-  (overlap-law u b (λ j → weight u + b ≡ᵇ w + 2 * j))
+sum-law = Probability.XorKernel.xor-kernel
 
 -- The first c of c + m coordinates.
 prefix : ∀ c m → Vector (c + m)
