@@ -17,8 +17,8 @@ open import Data.Nat.Base using (ℕ; zero; suc; _+_; _*_; _≤_; z≤n)
 import Data.Nat.Properties as NP
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.List.Base using (List; []; _∷_)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; cong)
-open import Probability.FixedWeight using (total; total-+)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
+open import Probability.FixedWeight using (total; total-+; total-cong)
 open import Probability.Finite using (total-mono)
 
 [_] : Bool → ℕ
@@ -69,3 +69,47 @@ private
     same zero e = refl
     same (suc zero) ()
     same (suc (suc x)) e = refl
+
+-- Union bound over opportunities: if success implies that some
+-- opportunity event Eᵢ occurs, then Pr[success] ≤ Σᵢ Pr[Eᵢ]
+-- (`union-bound`), and Pr[success] ≤ total weight (`trivial-bound`);
+-- together Pr ≤ min(W, Σᵢ αᵢ) whenever Pr[Eᵢ] ≤ αᵢ. PQSB's
+-- `Strategy.search_bound` (Q + 1)α is the case of Q + 1 opportunities each
+-- with αᵢ = α; `RandomOracle.search-bound` proves the per-opportunity bound
+-- for fresh oracle answers.
+module _ {X : Set} (w : X → ℕ) (xs : List X) where
+  open import Data.Bool.Base using (_∨_)
+
+  any-of : List (X → Bool) → X → Bool
+  any-of [] x = false
+  any-of (E ∷ Es) x = E x ∨ any-of Es x
+
+  sum-Pr : List (X → Bool) → ℕ
+  sum-Pr [] = 0
+  sum-Pr (E ∷ Es) = Pr w xs E + sum-Pr Es
+
+  private
+    or-le : ∀ v (a b : Bool) → v * [ a Data.Bool.Base.∨ b ] ≤ v * [ a ] + v * [ b ]
+    or-le v true b = NP.m≤m+n (v * 1) (v * [ b ])
+    or-le v false b = NP.≤-reflexive (sym (cong (_+ v * [ b ]) (NP.*-zeroʳ v)))
+    import Data.Bool.Base
+
+  union-bound : ∀ Es (S : X → Bool) → (∀ x → S x ≡ true → any-of Es x ≡ true) → Pr w xs S ≤ sum-Pr Es
+  union-bound Es S imp = NP.≤-trans (total-mono (λ x → mono x (S x) refl) xs) (go Es)
+    where
+    mono : ∀ x b → S x ≡ b → w x * [ b ] ≤ w x * [ any-of Es x ]
+    mono x true e = NP.≤-reflexive (cong (λ c → w x * [ c ]) (sym (imp x e)))
+    mono x false e = NP.≤-trans (NP.≤-reflexive (NP.*-zeroʳ (w x))) z≤n
+    go : ∀ Es → total (λ x → w x * [ any-of Es x ]) xs ≤ sum-Pr Es
+    go [] = NP.≤-reflexive (trans (total-cong (λ x → NP.*-zeroʳ (w x)) xs) (Probability.Finite.total-zero xs))
+      where import Probability.Finite
+    go (E ∷ Es) = NP.≤-trans (total-mono (λ x → or-le (w x) (E x) (any-of Es x)) xs)
+      (NP.≤-trans (NP.≤-reflexive (total-+ (λ x → w x * [ E x ]) (λ x → w x * [ any-of Es x ]) xs))
+                  (NP.+-monoʳ-≤ (Pr w xs E) (go Es)))
+
+  trivial-bound : ∀ (S : X → Bool) → Pr w xs S ≤ total w xs
+  trivial-bound S = total-mono (λ x → le (w x) (S x)) xs
+    where
+    le : ∀ v b → v * [ b ] ≤ v
+    le v true = NP.≤-reflexive (NP.*-identityʳ v)
+    le v false = NP.≤-trans (NP.≤-reflexive (NP.*-zeroʳ v)) z≤n
