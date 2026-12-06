@@ -57,5 +57,16 @@ Product Distributions*, Proposition 2.3](https://arxiv.org/abs/1001.1593).
 They do not construct the paper's sandwiching polynomials or prove its
 pseudorandomness applications.
 
+In [OneTimePadSandwich.agda](../src/Probability/OneTimePadSandwich.agda),
+one uniformly chosen key bit encrypts two message bits by XOR. Compare
+messages `(0,0)` and `(0,1)` using the same key for each pair. Each individual
+ciphertext bit has the same marginal in both experiments. The event that at
+least one ciphertext bit is one has count 1 out of 2 keys in the first
+experiment and 2 out of 2 in the second. `certificate` bounds the second
+count using the first bit as a lower feature and the sum of both bits as an
+upper feature. This is a finite key-reuse example, not a proof of security
+for an encryption implementation. For the one-time pad and perfect secrecy,
+see Arora and Barak, [*Computational Complexity*, Definition 9.1](https://theory.cs.princeton.edu/complexity/ab_cryptochap.pdf).
+
 **Exercise.** Replace the second coordinate of the target pair with `B`. Which
 joint probabilities then agree? Which hypothesis of `feature-bounds` changes?
