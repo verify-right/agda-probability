@@ -66,6 +66,8 @@ reciprocal-moment bound to this distribution. The checked four-position
 example computes the three probabilities and the expectation above directly
 from the word counts. `Sample.expectation` expresses any rational function
 of the overlap as a normalized sum against those same counts.
+`BinomialMoment.moment` applies the existing binomial-moment count to this
+distribution. For the four-position example, `E[C(X,1)] = 1`.
 
 For a shift by `t` positions, `inverse-numerator-general` separates the
 first `t` terms from Vandermonde's sum. `shifted-absorption` counts nested
