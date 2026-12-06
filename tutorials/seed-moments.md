@@ -1,0 +1,15 @@
+# Core events in finite moment bounds
+
+The seed-free moment bound in `Probability.SeedMoment` follows the finite
+counting idea of Harel, Mousset and Samotij, [Lemma 3.7](https://arxiv.org/abs/1904.08212).
+An edge tuple describes the event that all its edges occur. Its core is
+*good* when the unnormalized first moment after requiring that event is at
+most a chosen multiple of the event's mass. This definition also handles
+zero-mass events without division.
+
+`good-core-cong` proves that two tuples with the same containment event
+have the same goodness test. Thus a repeated edge or an adjacent swap does
+not change goodness, as `good-core-repeat` and `good-core-swap` show. This
+permits identifying equivalent descriptions before a union bound, provided
+the chosen representatives still cover every relevant core event. The
+current theorem does not itself construct that representative family.

@@ -339,6 +339,35 @@ good-core : ℕ → List E → Bool
 good-core b t = total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ᵇ
   b * mass (λ ω → bit (In t ω))
 
+-- Core goodness depends only on the event represented by the tuple.
+-- Thus two tuples whose edge unions have the same containment event
+-- have identical conditional first-moment tests, even with repetitions.
+good-core-cong : ∀ b t u → (∀ ω → In t ω ≡ In u ω) → good-core b t ≡ good-core b u
+good-core-cong b t u same = cong₂ _≤ᵇ_
+  (total-cong (λ e → cong (a e *_) (total-cong
+    (λ ω → cong (μ ω *_) (cong bit (cong (inE e ω ∧_) (same ω)))) outcomes)) edges)
+  (cong (b *_) (total-cong (λ ω → cong (μ ω *_) (cong bit (same ω))) outcomes))
+
+-- Repeating an edge does not change the event represented by a core.
+good-core-repeat : ∀ b e t → good-core b (e ∷ e ∷ t) ≡ good-core b (e ∷ t)
+good-core-repeat b e t = good-core-cong b (e ∷ e ∷ t) (e ∷ t) same
+  where
+  same : ∀ ω → In (e ∷ e ∷ t) ω ≡ In (e ∷ t) ω
+  same ω with inE e ω
+  ... | false = refl
+  ... | true = refl
+
+-- The order of two adjacent edges does not affect the core test.
+good-core-swap : ∀ b e f t → good-core b (e ∷ f ∷ t) ≡ good-core b (f ∷ e ∷ t)
+good-core-swap b e f t = good-core-cong b (e ∷ f ∷ t) (f ∷ e ∷ t) same
+  where
+  same : ∀ ω → In (e ∷ f ∷ t) ω ≡ In (f ∷ e ∷ t) ω
+  same ω with inE e ω | inE f ω
+  ... | false | false = refl
+  ... | false | true = refl
+  ... | true | false = refl
+  ... | true | true = refl
+
 -- Goodness of every suffix gives a hereditary condition for tuple peeling.
 good-suffixes : ℕ → List E → Bool
 good-suffixes b [] = good-core b []
