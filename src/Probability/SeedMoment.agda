@@ -255,3 +255,28 @@ module Bound (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
 
   seed-free : ∀ T → T ^ L * mass (λ ω → bit (N ω ∧ (T ≤ᵇ X ω))) ≤ b ^ L * mass (λ _ → 1)
   seed-free T = subst (λ z → _ ≤ z * mass (λ _ → 1)) (prod-const L) (Levels.seed-free Free N L (λ _ → b) shrink sound local T)
+
+-- The restricted moment part of conditional-moment peeling. The explicit
+-- Free and N hypotheses encode good prefixes and the absence of bad cores.
+-- This follows the finite core of Lemmas 3.7–3.8 of
+-- https://arxiv.org/abs/1904.08212.
+module ConditionalMoment (Free : List E → Bool) (N : Ω → Bool) (L b : ℕ)
+  (shrink : ∀ e t → Free (e ∷ t) ≡ true → Free t ≡ true)
+  (sound : ∀ t ω → N ω ≡ true → In t ω ≡ true → Free t ≡ true)
+  (local : ∀ t → Free t ≡ true → length t < L →
+     total (λ e → a e * mass (λ ω → bit (In (e ∷ t) ω))) edges ≤ b * mass (λ ω → bit (In t ω))) where
+
+  private
+    module Lvl = Levels Free N L (λ _ → b) shrink sound local
+
+    constant-product : ∀ k → prod k (λ _ → b) ≡ b ^ k
+    constant-product zero = refl
+    constant-product (suc k) = cong (b *_) (constant-product k)
+
+  restricted-moment : mass (λ ω → bit (N ω) * X ω ^ L) ≤ b ^ L * mass (λ _ → 1)
+  restricted-moment = N.≤-trans Lvl.moment
+    (N.≤-trans (Lvl.iterate L N.≤-refl)
+      (N.≤-trans (N.*-monoʳ-≤ (prod L (λ _ → b)) Lvl.Z0)
+        (N.≤-reflexive (cong (_* mass (λ _ → 1)) (constant-product L)))))
+
+  threshold = Bound.seed-free Free N L b shrink sound local
