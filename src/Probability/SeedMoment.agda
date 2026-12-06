@@ -598,6 +598,15 @@ module EnumeratedCores (listed : ∀ e → e Data.List.Membership.Propositional.
   representative-tail-bound reps cover T = N.≤-trans (tail-bound T)
     (N.+-monoˡ-≤ (b ^ L * mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) (representative-bound reps cover)))
 
+  -- Moment L+1 still needs representatives only through level L.
+  short-representative-tail-bound : ∀ reps →
+    (∀ ω → any (λ t → bad t ω) (cores L) ≡ true → any (λ t → bad t ω) reps ≡ true) →
+    ∀ T → T ^ suc L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤
+      T ^ suc L * total (λ t → mass (λ ω → bit (bad t ω))) reps + b ^ suc L * mass (λ _ → 1)
+  short-representative-tail-bound reps cover T = N.≤-trans (N.*-monoʳ-≤ (T ^ suc L) (tail-split T))
+    (N.≤-trans (N.≤-reflexive (N.*-distribˡ-+ (T ^ suc L) _ _))
+      (N.+-mono-≤ (N.*-monoʳ-≤ (T ^ suc L) (representative-bound reps cover)) (short-threshold T)))
+
   support-representative-tail-bound : ∀ reps →
     (∀ t → t ∈ cores L → Σ (List E) (λ u → (u ∈ reps) × (∀ ω → In t ω ≡ In u ω))) →
     ∀ T → T ^ L * mass (λ ω → bit (T ≤ᵇ X ω)) ≤

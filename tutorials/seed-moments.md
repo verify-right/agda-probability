@@ -66,3 +66,6 @@ bound when every bad-core event has unnormalized mass at most `c`. Its
 first term is `T^L · (Σ_{j≤L·d} C(n,j)) · c`; the second is the existing
 seed-free moment term. The theorem assumes the mass bound explicitly and
 does not assume independence.
+`short-binomial-tail-bound` uses a moment of order `L + 1` while retaining
+the same cores of length at most `L`; it shares the bad-core sum estimate
+with the order-`L` theorem.
