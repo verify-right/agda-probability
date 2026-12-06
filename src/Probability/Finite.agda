@@ -202,6 +202,45 @@ module Map {ℓ ℓ′} {S : Setoid 0ℓ ℓ} {T : Setoid 0ℓ ℓ′} (FS : Fin
   fibres-total = trans (FT.sum-cong (λ b → sym (NP.*-identityʳ (fibre b))))
     (trans (sym (sum-fibres (λ _ → 1) (λ _ → refl))) FS.sum-one)
 
+  -- Count only inputs satisfying q, allowing many inputs to share an image.
+  restricted-image-bound : (q : S.Carrier → Bool) (p : T.Carrier → Bool) →
+    (∀ {x y} → x S.≈ y → f x T.≈ f y) →
+    (∀ {x y} → x S.≈ y → q x ≡ q y) →
+    (∀ b → p b ≡ true → Σ S.Carrier (λ a → q a ≡ true × f a T.≈ b)) →
+    count p FT.elements ≤ count q FS.elements
+  restricted-image-bound q p f-cong q-cong covered = NP.≤-trans
+    (P.subst (_≤ total restricted FT.elements) (sym (count-total p FT.elements)) (total-mono point FT.elements))
+    (NP.≤-reflexive (trans (total-cong (λ b → count-total (predicate b) FS.elements) FT.elements)
+      (trans (total-swap (λ b a → if predicate b a then 1 else 0) FT.elements FS.elements)
+        (trans (total-cong inner FS.elements) (sym (count-total q FS.elements))))))
+    where
+    predicate : T.Carrier → S.Carrier → Bool
+    predicate b a = q a ∧ does (f a FT.≟ b)
+    restricted : T.Carrier → ℕ
+    restricted b = count (predicate b) FS.elements
+    hit : ∀ {A : Set} (pred : A → Bool) xs → Any (λ x → pred x ≡ true) xs → 1 ≤ count pred xs
+    hit pred (x ∷ xs) (here px) rewrite px = s≤s z≤n
+    hit pred (x ∷ xs) (there pxs) with pred x
+    ... | true = s≤s z≤n
+    ... | false = hit pred xs pxs
+    present : ∀ a b → q a ≡ true → f a T.≈ b → Any (λ x → predicate b x ≡ true) FS.elements
+    present a b qa fab = Data.List.Relation.Unary.Any.map witness (FS.listed a)
+      where
+      import Data.List.Relation.Unary.Any
+      witness : ∀ {x} → a S.≈ x → predicate b x ≡ true
+      witness {x} aa′ with f x FT.≟ b
+      ... | yes _ = trans (cong (λ z → z ∧ true) (trans (sym (q-cong aa′)) qa)) refl
+      ... | no notfx = ⊥-elim (notfx (T.trans (T.sym (f-cong aa′)) fab))
+    point : ∀ b → (if p b then 1 else 0) ≤ restricted b
+    point b with p b in eq
+    ... | false = z≤n
+    ... | true with covered b eq
+    ...   | a , qa , fab = hit (predicate b) FS.elements (present a b qa fab)
+    inner : ∀ a → total (λ b → if predicate b a then 1 else 0) FT.elements ≡ (if q a then 1 else 0)
+    inner a with q a
+    ... | false = total-zero FT.elements
+    ... | true = trans (sym (count-total (λ b → does (f a FT.≟ b)) FT.elements)) (FT.once (f a))
+
   -- Fibres of constant size c.
   uniform : ∀ c → (∀ b → fibre b ≡ c) → ∀ g → FT.Respects g → FS.sum (λ a → g (f a)) ≡ c * FT.sum g
   uniform c same g resp = trans (sum-fibres g resp)
