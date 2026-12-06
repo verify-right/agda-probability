@@ -193,6 +193,8 @@ checks every module.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
+[Probability/Occupancy.agda](src/Probability/Occupancy.agda): among $r$-tuples over a list, those with every entry in an event number $\mathrm{count}^r$ (`all-tuples`). For FORS trees of $t$ leaves, $q$ uniform indices avoid a fixed leaf in $(t-1)^q$ cases (`avoid`), and $\sum_\ell\#\{s:\ell\notin s\}=t(t-1)^q$ (`uncovered`): a fresh uniform leaf is covered with probability $1-(1-1/t)^q$. The product over $k$ independent trees, $(1-(1-1/t)^q)^k$, is the FORS term of SPHINCS+ (Bernstein et al., CCS 2019; Hülsing and Kudinov, ePrint 2022/346); the reindexing of digests into per-tree sequences is not formalized. Uniform digests idealize the hash function.
+
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.

@@ -32,6 +32,7 @@ import Probability.Krawtchouk
 import Probability.Lemire
 import Probability.ListTotals
 import Probability.MixedEnergyExample
+import Probability.Occupancy
 import Probability.Order
 import Probability.PairOverlap
 import Probability.Parity
