@@ -75,3 +75,5 @@ conditional probability identities when the selected coordinate is present.
 They require a nonzero conditioning probability and distinguish whether the
 coordinate belongs to the parity mask. Both four-bit examples have numerator
 2 and conditioning count 3.
+`ConditionalList.uniform-count` gives the corresponding unconditional law:
+the event probability times the list length equals its occurrence count.
