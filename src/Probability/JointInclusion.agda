@@ -169,6 +169,28 @@ module Moment {n : ℕ} {E : Set} (c : E → ℕ) (V : E → Vector n) where
     re = Data.Nat.Tactic.RingSolver.solve-∀
       where import Data.Nat.Tactic.RingSolver
 
+-- Evaluate the tuple expansion when each listed union fits in the slice.
+module ClosedMoment {n : ℕ} {E : Set} (c : E → ℕ) (V : E → Vector n) where
+  open Moment c V
+  open import Data.List.Membership.Propositional using (_∈_)
+  open import Data.List.Relation.Unary.Any using (here; there)
+
+  private
+    total-on : ∀ {A : Set} (f g : A → ℕ) (xs : List A) →
+      (∀ x → x ∈ xs → f x ≡ g x) → total f xs ≡ total g xs
+    total-on f g [] eq = refl
+    total-on f g (x ∷ xs) eq = cong₂ _+_ (eq x (here refl))
+      (total-on f g xs (λ y member → eq y (there member)))
+
+  hypergraph-moment-choose : ∀ I r w →
+    (∀ t → t ∈ tuples r I → weight (⋃ (map V t)) ≤ w) →
+    total (λ v → if weight v ≡ᵇ w then H I v ^ r else 0) (vectors n) ≡
+    total (λ t → product (map c t) * choose (n ∸ weight (⋃ (map V t)))
+      (w ∸ weight (⋃ (map V t)))) (tuples r I)
+  hypergraph-moment-choose I r w small = trans (hypergraph-moment I r w)
+    (total-on _ _ (tuples r I) (λ t member →
+      cong (product (map c t) *_) (joint-inclusion (map V t) w (small t member))))
+
 -- Example: the 5-cycle's edges {i, i+1} on 5 points, w = 3, r = 2.
 -- Σ_{|v|=3} (#edges in v)² = 5·2² + 5·1² = 25 (five runs of three
 -- consecutive points, five other 3-sets), matching the expansion over the
