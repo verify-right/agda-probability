@@ -13,8 +13,8 @@
 -- sampler laws.
 module Probability.Simulation where
 
-open import Data.Bool.Base using (Bool; true; false)
-open import Data.Nat.Base using (ℕ; _+_; _*_; _≤_)
+open import Data.Bool.Base using (Bool; true; false; not)
+open import Data.Nat.Base using (ℕ; _+_; _*_; _≤_; z≤n)
 import Data.Nat.Properties as NP
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 open import Data.List.Base using (List; []; _∷_)
@@ -47,6 +47,36 @@ module _ {X : Set} (xs : List X) where
     point : ∀ x → real x * [ E x ] * R ≤ ref x * [ E x ] * (c * D)
     point x = NP.≤-trans (NP.≤-reflexive (re₁ (real x) [ E x ] R))
       (NP.≤-trans (NP.*-monoˡ-≤ [ E x ] (dom x)) (NP.≤-reflexive (re₃ c (ref x) D [ E x ])))
+
+  -- Mixed bound: domination only on a good set G; the bad set costs its
+  -- real probability ε. Pr_real(E) ≤ c·Pr_ref(E) + Pr_real(¬G)
+  -- (`transfer-mixed`), stated as
+  --   Pr real E · R ≤ c · Pr ref E · D + Pr real (not ∘ G) · R.
+  transfer-mixed : ∀ (real ref : X → ℕ) c D R (G : X → Bool) →
+    (∀ x → G x ≡ true → real x * R ≤ c * ref x * D) →
+    ∀ E → Pr real E * R ≤ c * Pr ref E * D + Pr real (λ x → not (G x)) * R
+  transfer-mixed real ref c D R G dom E =
+    NP.≤-trans (NP.≤-reflexive (sym (total-scaleʳ R (λ x → real x * [ E x ]) xs)))
+    (NP.≤-trans (total-mono (λ x → point x (G x) refl) xs)
+    (NP.≤-reflexive (trans (Probability.FixedWeight.total-+ _ _ xs)
+      (cong₂ _+_ (trans (total-scaleʳ (c * D) (λ x → ref x * [ E x ]) xs) (re₂ (Pr ref E) c D))
+                 (total-scaleʳ R (λ x → real x * [ not (G x) ]) xs)))))
+    where
+    import Probability.FixedWeight
+    open import Relation.Binary.PropositionalEquality using (cong₂)
+    re₁ : ∀ r e R → r * e * R ≡ r * R * e
+    re₁ = solve-∀
+    re₂ : ∀ p c D → p * (c * D) ≡ c * p * D
+    re₂ = solve-∀
+    re₃ : ∀ c f D e → c * f * D * e ≡ f * e * (c * D)
+    re₃ = solve-∀
+    bit : ∀ e → [ e ] ≤ 1
+    bit true = NP.≤-refl
+    bit false = z≤n
+    point : ∀ x g → G x ≡ g → real x * [ E x ] * R ≤ ref x * [ E x ] * (c * D) + real x * [ not g ] * R
+    point x true e = NP.≤-trans (NP.≤-reflexive (re₁ (real x) [ E x ] R))
+      (NP.≤-trans (NP.*-monoˡ-≤ [ E x ] (dom x e)) (NP.≤-trans (NP.≤-reflexive (re₃ c (ref x) D [ E x ])) (NP.m≤m+n _ _)))
+    point x false e = NP.≤-trans (NP.*-monoˡ-≤ R (NP.*-monoʳ-≤ (real x) (bit (E x)))) (NP.m≤n+m _ _)
 
 -- Domination factors multiply.
 compose : ∀ {X : Set} (a b d : X → ℕ) c₁ c₂ A B D →
