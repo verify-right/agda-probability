@@ -54,3 +54,11 @@ total-gated q g c h (x ∷ xs) = go (q x) refl
 total-scale : ∀ {A : Set} c (g : A → ℕ) xs → total (λ x → c * g x) xs ≡ c * total g xs
 total-scale c g [] = sym (NP.*-zeroʳ c)
 total-scale c g (x ∷ xs) = trans (cong (c * g x +_) (total-scale c g xs)) (sym (NP.*-distribˡ-+ c (g x) (total g xs)))
+
+-- The Cartesian product contains one pair for each choice of both entries.
+length-cartesian : ∀ {A B : Set} (xs : List A) (ys : List B) →
+  length (cartesianProduct xs ys) ≡ length xs * length ys
+length-cartesian [] ys = refl
+length-cartesian (x ∷ xs) ys = trans (ListProperties.length-++ (map (x ,_) ys))
+  (cong₂ _+_ (ListProperties.length-map (x ,_) ys) (length-cartesian xs ys))
+  where import Data.List.Properties as ListProperties
