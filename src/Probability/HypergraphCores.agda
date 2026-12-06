@@ -146,24 +146,38 @@ module Core {E : Set} (n : ℕ) (outcomes : List (Vector n)) (edges : List E)
         (N.≤-reflexive (F.vectors-size F.bool n)))
     tail-bound = EB.deduplicated-by-tail-bound _≈_ _≈?_ support-sound
 
-    -- If each bad-core event has mass at most c, use the number of
-    -- possible small support unions instead of summing over tuples.
+    -- Each bad-core mass is bounded by c; sum only over distinct unions.
+    bad-sum-bound : ∀ d c → (∀ e → weight (Vtx e) ≤ d) →
+      (∀ t → M.mass (λ v → M.bit (EB.bad t v)) ≤ c) →
+      total (λ t → M.mass (λ v → M.bit (EB.bad t v))) Representatives.representatives ≤
+        Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d) * c
+    bad-sum-bound d c edge-bound mass-bound = N.≤-trans (total-mono mass-bound reps)
+      (N.≤-trans (N.≤-reflexive (trans (total-cong (λ _ → sym (N.*-identityʳ c)) reps)
+        (trans (total-scale c (λ _ → 1) reps)
+          (trans (cong (c *_) (total-one reps)) (N.*-comm c (length reps))))))
+        (N.*-monoˡ-≤ c (support-binomial-bound d edge-bound)))
+      where reps = Representatives.representatives
+
     binomial-tail-bound : ∀ d c → (∀ e → weight (Vtx e) ≤ d) →
       (∀ t → M.mass (λ v → M.bit (EB.bad t v)) ≤ c) → ∀ T →
       T ^ L * M.mass (λ v → M.bit (T ≤ᵇ M.X v)) ≤
         T ^ L * (Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d) * c) +
           b ^ L * M.mass (λ _ → 1)
     binomial-tail-bound d c edge-bound mass-bound T = N.≤-trans (tail-bound T)
-      (N.+-monoˡ-≤ (b ^ L * M.mass (λ _ → 1)) (N.*-monoʳ-≤ (T ^ L) sum-bound))
-      where
-      reps = Representatives.representatives
-      sum-bound : total (λ t → M.mass (λ v → M.bit (EB.bad t v))) reps ≤
-        Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d) * c
-      sum-bound = N.≤-trans (total-mono mass-bound reps)
-        (N.≤-trans (N.≤-reflexive (trans (total-cong (λ _ → sym (N.*-identityʳ c)) reps)
-          (trans (total-scale c (λ _ → 1) reps)
-            (trans (cong (c *_) (total-one reps)) (N.*-comm c (length reps))))))
-          (N.*-monoˡ-≤ c (support-binomial-bound d edge-bound)))
+      (N.+-monoˡ-≤ (b ^ L * M.mass (λ _ → 1))
+        (N.*-monoʳ-≤ (T ^ L) (bad-sum-bound d c edge-bound mass-bound)))
+
+    -- One more moment uses the same family of cores of length at most L.
+    short-binomial-tail-bound : ∀ d c → (∀ e → weight (Vtx e) ≤ d) →
+      (∀ t → M.mass (λ v → M.bit (EB.bad t v)) ≤ c) → ∀ T →
+      T ^ suc L * M.mass (λ v → M.bit (T ≤ᵇ M.X v)) ≤
+        T ^ suc L * (Probability.FixedWeight.upto (Probability.FixedWeight.choose n) (L * d) * c) +
+          b ^ suc L * M.mass (λ _ → 1)
+    short-binomial-tail-bound d c edge-bound mass-bound T = N.≤-trans
+      (EB.short-representative-tail-bound Representatives.representatives
+        (EB.event-cover Representatives.representatives Representatives.select) T)
+      (N.+-monoˡ-≤ (b ^ suc L * M.mass (λ _ → 1))
+        (N.*-monoʳ-≤ (T ^ suc L) (bad-sum-bound d c edge-bound mass-bound)))
 
 module Example where
   open import Data.Bool.Base using (true; false)
