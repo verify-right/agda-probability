@@ -4,6 +4,7 @@ module Probability.Everything where
 
 import Matrix.Base
 import Matrix.Ring
+import Probability.XorMixture
 import Probability.Abel
 import Probability.FiniteGroupHomomorphism
 import Probability.BernoulliTail
