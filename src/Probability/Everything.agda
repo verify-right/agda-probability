@@ -8,6 +8,7 @@ import Probability.XorMixture
 import Probability.Elementary
 import Probability.TupleImages
 import Probability.Abel
+import Probability.DistinctCount
 import Probability.FiniteGroupHomomorphism
 import Probability.FiniteGroupHomomorphismExample
 import Probability.BernoulliTail
