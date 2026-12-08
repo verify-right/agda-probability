@@ -7,6 +7,7 @@ import Matrix.Ring
 import Probability.XorMixture
 import Probability.Abel
 import Probability.FiniteGroupHomomorphism
+import Probability.FiniteGroupHomomorphismExample
 import Probability.BernoulliTail
 import Probability.BernoulliTailExample
 import Probability.Bonferroni
