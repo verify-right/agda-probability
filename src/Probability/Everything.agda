@@ -5,6 +5,8 @@ module Probability.Everything where
 import Matrix.Base
 import Matrix.Ring
 import Probability.XorMixture
+import Probability.Elementary
+import Probability.TupleImages
 import Probability.Abel
 import Probability.FiniteGroupHomomorphism
 import Probability.FiniteGroupHomomorphismExample
