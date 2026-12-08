@@ -71,3 +71,36 @@ weighted-nonnegative xs ok = subst (λ z → + 0 ≤ z) (sym (summation-by-parts
 
 example : weighted ((+ 2 , + 3) ∷ (+ 1 , + 1) ∷ []) ≡ + 7
 example = refl
+
+-- Input entries are (left mass, right mass, observable).
+Samples : Set
+Samples = List ((ℤ × ℤ) × ℤ)
+
+left-expectation right-expectation : Samples → ℤ
+left-expectation [] = + 0
+left-expectation (((p , q) , f) ∷ xs) = p * f + left-expectation xs
+right-expectation [] = + 0
+right-expectation (((p , q) , f) ∷ xs) = q * f + right-expectation xs
+
+discrepancy : Samples → List (ℤ × ℤ)
+discrepancy [] = []
+discrepancy (((p , q) , f) ∷ xs) = (p - q , f) ∷ discrepancy xs
+
+private
+  difference-step : ∀ p q f l r → (p * f + l) - (q * f + r) ≡ (p - q) * f + (l - r)
+  difference-step = solve-∀
+
+-- Difference of unnormalized expectations is a signed weighted sum.
+expectation-difference : ∀ xs → left-expectation xs - right-expectation xs ≡ weighted (discrepancy xs)
+expectation-difference [] = refl
+expectation-difference (((p , q) , f) ∷ xs) =
+  trans (difference-step p q f (left-expectation xs) (right-expectation xs))
+    (cong (λ z → (p - q) * f + z) (expectation-difference xs))
+
+-- Nonnegative prefix discrepancies transfer the order of expectations for
+-- observables decreasing to a nonnegative final value.
+expectation-transfer : ∀ xs → Conditions (+ 0) (discrepancy xs) →
+  right-expectation xs ≤ left-expectation xs
+expectation-transfer xs ok = ZP.0≤i-j⇒j≤i
+  (subst (λ z → + 0 ≤ z) (sym (expectation-difference xs))
+    (weighted-nonnegative (discrepancy xs) ok))

@@ -17,3 +17,8 @@ totals.
 
 This is the finite summation-by-parts identity; see
 [Abel's summation formula](https://encyclopediaofmath.org/wiki/Abel_transformation).
+
+`expectation-difference` applies the identity to two lists of unnormalized
+integer masses with the same observable. `expectation-transfer` derives the
+comparison directly from the prefix and monotonicity conditions; no
+normalization or probabilistic independence is assumed.
