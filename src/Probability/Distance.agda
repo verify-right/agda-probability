@@ -4,6 +4,9 @@
 -- its triangle inequality, the bound |Pr_w[A] − Pr_v[A]| ≤ SD(w, v) for
 -- weights of equal total, data processing through stochastic kernels,
 -- and the coupling inequality SD(w, v) ≤ Pr_C[i ≠ j] for any coupling C.
+-- `conditional-view-bound`: a view that keeps a public first coordinate
+-- i ~ w has test error at most E_w[δ] when each conditional law has
+-- error at most δᵢ; `good-view-bound` takes δ = [bad].
 module Probability.Distance where
 
 open import Data.Nat.Base as ℕ using (ℕ; zero; suc)
@@ -251,6 +254,70 @@ SD-⊗ w v w′ v′ = QP.≤-trans (QP.*-monoˡ-≤-nonNeg ½ (distance-⊗ W V
   totals : distance W V ℚ.* total W′ ℚ.+ total V ℚ.* distance W′ V′ ≡ distance W V ℚ.+ distance W′ V′
   totals = cong₂ ℚ._+_ (trans (cong (distance W V ℚ.*_) (normalized w′)) (QP.*-identityʳ (distance W V)))
     (trans (cong (ℚ._* distance W′ V′) (normalized v)) (QP.*-identityˡ (distance W′ V′)))
+
+-- Two normalized nonnegative weights are at distance at most 1.
+SD-≤-1 : ∀ {n} (w v : Weights n) → Nonneg w × total w ≡ 1ℚ → Nonneg v × total v ≡ 1ℚ → SD w v ≤ 1ℚ
+SD-≤-1 {n} w v (nw , tw) (nv , tv) = QP.≤-trans (QP.*-monoˡ-≤-nonNeg ½ bound) (QP.≤-reflexive half-two)
+  where
+  bound : distance w v ≤ 2ℚ
+  bound = QP.≤-trans (sum-mono (λ i → abs-sub (nw i) (nv i)))
+    (QP.≤-reflexive (trans (∑-distrib-+ {n} w v) (trans (cong₂ ℚ._+_ (sum-cong-≋ {n} (λ i → sym (QP.*-identityʳ (w i)))) (sum-cong-≋ {n} (λ i → sym (QP.*-identityʳ (v i)))))
+      (trans (cong₂ ℚ._+_ tw tv) refl))))
+  half-two : ½ ℚ.* 2ℚ ≡ 1ℚ
+  half-two = refl
+
+------------------------------------------------------------------------
+-- Conditional views.
+
+-- The joint law of (i, j) when i ~ w and then j ~ Kᵢ: the public first
+-- coordinate is kept in the view.
+retain : ∀ {n m} → Weights n → Matrix n m → Matrix n m
+retain w K i j = w i ℚ.* K i j
+
+private
+  E₂-retain : ∀ {n m} (w : Weights n) (K : Matrix n m) f → E₂ (retain w K) f ≡ E w (λ i → E (K i) (f i))
+  E₂-retain {n} {m} w K f = sum-cong-≋ {n} (λ i → trans (sum-cong-≋ {m} (λ j → QP.*-assoc (w i) (K i j) (f i j)))
+    (sym (*-distribˡ-sum {m} (w i) (λ j → K i j ℚ.* f i j))))
+
+-- Averaged conditional error. If, for every public i, every test of the
+-- second coordinate has error at most δᵢ, then every test T of the joint
+-- view (i, j) has error at most E_w[δ]. T may depend on i.
+conditional-view-bound : ∀ {n m} (w : Weights n) (K L : Matrix n m) → Nonneg w → (δ : Fin n → ℚ) →
+  (∀ i (t : Fin m → Bool) → ∣ Pr (K i) t ℚ.- Pr (L i) t ∣ ≤ δ i) →
+  ∀ (T : Fin n → Fin m → Bool) →
+  ∣ E₂ (retain w K) (λ i j → indicator (T i j)) ℚ.- E₂ (retain w L) (λ i j → indicator (T i j)) ∣ ≤ E w δ
+conditional-view-bound {n} w K L nn δ local T = begin
+  ∣ E₂ (retain w K) T′ ℚ.- E₂ (retain w L) T′ ∣
+    ≡⟨ cong ∣_∣ (trans (cong₂ ℚ._-_ (trans (E₂-retain w K T′) (sum-cong-≋ {n} (λ i → QP.*-comm (w i) (a i))))
+                                     (trans (E₂-retain w L T′) (sum-cong-≋ {n} (λ i → QP.*-comm (w i) (b i)))))
+                      (difference a b w)) ⟩
+  ∣ sum (λ i → (a i ℚ.- b i) ℚ.* w i) ∣
+    ≤⟨ abs-sum (λ i → (a i ℚ.- b i) ℚ.* w i) ⟩
+  sum (λ i → ∣ (a i ℚ.- b i) ℚ.* w i ∣)
+    ≤⟨ sum-mono (λ i → QP.≤-trans (QP.≤-reflexive (abs-scale (a i ℚ.- b i) (nn i)))
+                   (QP.≤-trans (QP.*-monoʳ-≤-nonNeg (w i) {{nonNegative (nn i)}} (local i (T i)))
+                               (QP.≤-reflexive (QP.*-comm (δ i) (w i))))) ⟩
+  E w δ ∎
+  where
+  open QP.≤-Reasoning
+  T′ = λ i j → indicator (T i j)
+  a = λ i → Pr (K i) (T i)
+  b = λ i → Pr (L i) (T i)
+
+-- Good/bad split: equal conditional laws on good i and normalized laws
+-- everywhere give error at most Pr_w[bad].
+good-view-bound : ∀ {n m} (w : Weights n) (K L : Matrix n m) → Nonneg w →
+  (∀ i → Nonneg (K i) × total (K i) ≡ 1ℚ) → (∀ i → Nonneg (L i) × total (L i) ≡ 1ℚ) →
+  (good : Fin n → Bool) → (∀ i → good i ≡ true → ∀ j → K i j ≡ L i j) →
+  ∀ (T : Fin n → Fin m → Bool) →
+  ∣ E₂ (retain w K) (λ i j → indicator (T i j)) ℚ.- E₂ (retain w L) (λ i j → indicator (T i j)) ∣ ≤ Pr w (λ i → not (good i))
+good-view-bound {n} {m} w K L nn sK sL good same T = conditional-view-bound w K L nn (λ i → indicator (not (good i))) local T
+  where
+  local : ∀ i (t : Fin m → Bool) → ∣ Pr (K i) t ℚ.- Pr (L i) t ∣ ≤ indicator (not (good i))
+  local i t with good i in g
+  ... | true = QP.≤-reflexive (trans (cong ∣_∣ (trans (cong (ℚ._- Pr (L i) t) (sum-cong-≋ {m} (λ j → cong (ℚ._* _) (same i g j))))
+                                                      (QP.+-inverseʳ (Pr (L i) t)))) refl)
+  ... | false = QP.≤-trans (event-bound (K i) (L i) t (trans (proj₂ (sK i)) (sym (proj₂ (sL i))))) (SD-≤-1 (K i) (L i) (sK i) (sL i))
 
 ------------------------------------------------------------------------
 -- Couplings.
