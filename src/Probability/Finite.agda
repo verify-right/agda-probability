@@ -380,6 +380,32 @@ module _ {ℓ} {S : Setoid 0ℓ ℓ} (FS : Finite S) where
     FS.size ^ suc k ∎
     where open P.≡-Reasoning
 
+  -- The first a coordinates of a uniform vector of length a + b are
+  -- uniform, each prefix occurring q^b times:
+  -- Σ_v g(front v) = q^b · Σ_y g(y).
+  front : ∀ a {b} → Vec S.Carrier (a + b) → Vec S.Carrier a
+  front zero v = []
+  front (suc a) (x ∷ v) = x ∷ front a v
+
+  sum-front : ∀ a b (g : Vec S.Carrier a → ℕ) → sum (vectors (a + b)) (λ v → g (front a v)) ≡ FS.size ^ b * sum (vectors a) g
+  sum-front zero b g = begin
+    sum (vectors b) (λ _ → g [])   ≡⟨ trans (sum-cong (vectors b) (λ _ → sym (NP.*-identityʳ (g [])))) (total-scale (g []) (λ _ → 1) (elements (vectors b))) ⟩
+    g [] * sum (vectors b) (λ _ → 1) ≡⟨ cong (g [] *_) (trans (sum-one (vectors b)) (vectors-size b)) ⟩
+    g [] * FS.size ^ b              ≡⟨ trans (NP.*-comm (g []) _) (cong (FS.size ^ b *_) (sym (NP.+-identityʳ (g [])))) ⟩
+    FS.size ^ b * (g [] + 0) ∎
+    where open P.≡-Reasoning
+  sum-front (suc a) b g = begin
+    sum (vectors (suc a + b)) (λ v → g (front (suc a) v))
+      ≡⟨ sum-cons (a + b) _ ⟩
+    FS.sum (λ x → sum (vectors (a + b)) (λ v → g (x ∷ front a v)))
+      ≡⟨ FS.sum-cong (λ x → sum-front a b (λ y → g (x ∷ y))) ⟩
+    FS.sum (λ x → FS.size ^ b * sum (vectors a) (λ y → g (x ∷ y)))
+      ≡⟨ total-scale (FS.size ^ b) _ FS.elements ⟩
+    FS.size ^ b * FS.sum (λ x → sum (vectors a) (λ y → g (x ∷ y)))
+      ≡⟨ cong (FS.size ^ b *_) (sym (sum-cons a g)) ⟩
+    FS.size ^ b * sum (vectors (suc a)) g ∎
+    where open P.≡-Reasoning
+
   -- Π_{j<k} g_j(v_j) sums to Π_{j<k} Σ_x g_j(x): coordinates of a uniform
   -- vector are independent.
   product : ∀ {k} → (Fin k → ℕ) → ℕ
