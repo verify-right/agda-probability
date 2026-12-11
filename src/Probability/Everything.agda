@@ -9,6 +9,7 @@ import Probability.Elementary
 import Probability.TupleImages
 import Probability.Abel
 import Probability.AffineUniform
+import Probability.SplitProjection
 import Probability.DistinctCount
 import Probability.FiniteGroupHomomorphism
 import Probability.FiniteGroupHomomorphismExample
