@@ -119,6 +119,12 @@ deterministic-stochastic f i = nonneg (point (f i)) , normalized (point (f i))
 pushforward : ∀ {n m} → (Fin n → Fin m) → Distribution n → Distribution m
 pushforward f d = bind d (deterministic f) (deterministic-stochastic f)
 
+-- Pointwise equal deterministic maps induce equal weights.
+pushforward-cong : ∀ {n m} {f g : Fin n → Fin m} → (∀ i → f i ≡ g i) →
+  ∀ (d : Distribution n) j → weights (pushforward f d) j ≡ weights (pushforward g d) j
+pushforward-cong {n} eq d j = E-cong {n} {weights d} {weights d}
+  (λ _ → refl) (λ i → cong (λ z → I z j) (eq i))
+
 -- The uniform distribution on Fin (suc n).
 uniform : ∀ n → Distribution (suc n)
 uniform n = record
