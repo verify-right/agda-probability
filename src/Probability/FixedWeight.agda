@@ -20,6 +20,7 @@ open import Data.Nat.Combinatorics using (_C_; nCk+nC[k+1]≡[n+1]C[k+1])
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Bool.Base using (Bool; true; false; _∧_; if_then_else_; T)
 open import Data.Empty using (⊥-elim)
+open import Data.Sum.Base using (inj₁; inj₂)
 open import Relation.Nullary.Decidable using (yes; no)
 open import Data.List.Base using (List; []; _∷_; _++_; map)
 open import Relation.Binary.PropositionalEquality as E using (_≡_; _≢_; refl; sym; trans; cong; cong₂)
@@ -150,6 +151,30 @@ absorption (suc m) (suc k) =
   step₁ = solve-∀
   step₂ : ∀ m u v → suc m * u + (u + v) + suc m * v ≡ suc (suc m) * (u + v)
   step₂ = solve-∀
+
+-- C(n, k) = 0 for k > n.
+choose-above : ∀ n k → n ℕ.< k → choose n k ≡ 0
+choose-above zero (suc k) _ = refl
+choose-above (suc n) (suc k) (ℕ.s≤s n<k) = cong₂ _+_ (choose-above n k n<k) (choose-above n (suc k) (NP.m<n⇒m<1+n n<k))
+
+-- Adjacent ratio: (k + 1)·C(n, k + 1) = (n − k)·C(n, k). With k ≤ n this is
+-- absorption minus (k + 1)·C(n, k) (Pascal's rule); otherwise both sides are 0.
+adjacent : ∀ n k → suc k * choose n (suc k) ≡ (n ℕ.∸ k) * choose n k
+adjacent n k with NP.≤-total k n
+... | inj₂ n≤k = trans (trans (cong (suc k *_) (choose-above n (suc k) (ℕ.s≤s n≤k))) (NP.*-zeroʳ (suc k)))
+                       (cong (_* choose n k) (sym (NP.m≤n⇒m∸n≡0 n≤k)))
+... | inj₁ k≤n = NP.+-cancelʳ-≡ (suc k * choose n k) _ _ (begin
+  suc k * choose n (suc k) + suc k * choose n k  ≡⟨ reorder (suc k) (choose n (suc k)) (choose n k) ⟩
+  suc k * choose (suc n) (suc k)                  ≡⟨ absorption n k ⟩
+  suc n * choose n k                              ≡⟨ cong (_* choose n k) split-n ⟩
+  ((n ℕ.∸ k) + suc k) * choose n k                ≡⟨ NP.*-distribʳ-+ (choose n k) (n ℕ.∸ k) (suc k) ⟩
+  (n ℕ.∸ k) * choose n k + suc k * choose n k     ∎)
+  where
+  open E.≡-Reasoning
+  reorder : ∀ a x y → a * x + a * y ≡ a * (y + x)
+  reorder = solve-∀
+  split-n : suc n ≡ (n ℕ.∸ k) + suc k
+  split-n = sym (trans (NP.+-suc (n ℕ.∸ k) k) (cong suc (NP.m∸n+n≡m k≤n)))
 
 choose≡C : ∀ n k → choose n k ≡ n C k
 choose≡C n zero = sym (C0 n)
