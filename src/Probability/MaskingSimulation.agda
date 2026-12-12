@@ -2,6 +2,7 @@
 -- Translation laws for finite abelian groups V and W and a homomorphism
 -- λ : V → W. Sums count an enumerated setoid and tests respect its equality.
 --
+-- `image-shift`: offsets differing by λd have the same finite test sums.
 -- `fibre-simulation`: Σ_m [λm = 0] g(b + m)
 --                   = Σ_q [λq = λb] g(q).
 -- `reconstruction`: (λm, b + m) and (λq − λb, q) have equal sums
@@ -44,6 +45,15 @@ module Linear {ℓw} (W : AbelianGroup 0ℓ ℓw) (FW : Finite (AbelianGroup.set
     module W = AbelianGroup W
     module FW = Finite FW
     module WP = Algebra.Properties.Group W.group
+
+  -- Offsets differing by an image element give the same observed law.
+  image-shift : ∀ c d (g : W.Carrier → ℕ) → FW.Respects g →
+    FV.sum (λ m → g ((c W.∙ λ′ d) W.∙ λ′ m)) ≡
+    FV.sum (λ m → g (c W.∙ λ′ m))
+  image-shift c d g resp = translation-simulation d _ (λ x → g (c W.∙ λ′ x))
+    (λ e → resp (W.∙-cong W.refl (λ-cong e)))
+    (λ m → resp (W.trans (W.assoc c (λ′ d) (λ′ m))
+      (W.∙-cong W.refl (W.sym (λ-hom d m)))))
 
   -- [x = y] as 0/1.
   is : W.Carrier → W.Carrier → ℕ
