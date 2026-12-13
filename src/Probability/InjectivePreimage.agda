@@ -109,3 +109,18 @@ count-pairs P Q (x ∷ xs) ys = trans (count-++ (λ { (a , b) → P a ∧ Q b })
   row : ∀ c → count (λ b → c ∧ Q b) ys ≡ (if c then 1 else 0) ℕ.* count Q ys
   row false = trans (count-none (λ b → false ∧ Q b) (λ _ → refl) ys) refl
   row true = sym (NP.+-identityʳ (count Q ys))
+
+-- Counts over a product list as iterated counts.
+count-pairs-left : ∀ {A B : Set} (R : A × B → Bool) xs ys →
+  count R (pairs xs ys) ≡ total (λ x → count (λ y → R (x , y)) ys) xs
+count-pairs-left R [] ys = refl
+count-pairs-left R (x ∷ xs) ys = trans (count-++ R (Data.List.Base.map (x ,_) ys) (pairs xs ys))
+  (cong₂ ℕ._+_ (count-map R (x ,_) ys) (count-pairs-left R xs ys))
+  where import Data.List.Base
+
+count-pairs-right : ∀ {A B : Set} (R : A × B → Bool) xs ys →
+  count R (pairs xs ys) ≡ total (λ y → count (λ x → R (x , y)) xs) ys
+count-pairs-right R xs ys = trans (count-pairs-left R xs ys)
+  (trans (total-cong (λ x → count-total (λ y → R (x , y)) ys) xs)
+  (trans (total-swap (λ x y → if R (x , y) then 1 else 0) xs ys)
+    (total-cong (λ y → sym (count-total (λ x → R (x , y)) xs)) ys)))
