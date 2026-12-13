@@ -124,3 +124,5 @@ import Probability.ConditionalParity
 import Probability.ConditionalParityPermutation
 import Probability.ConditionalWord
 import Probability.FilteredParity
+import Probability.InjectivePreimage
+import Probability.InjectivePreimageExample
