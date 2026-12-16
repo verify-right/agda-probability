@@ -70,6 +70,7 @@ import Probability.Quantifiers
 import Probability.RejectionLaw
 import Probability.RejectionSampling
 import Probability.RejectionSamplingExample
+import Probability.Sampler
 import Probability.SamplerTransfer
 import Probability.Simulation
 import Probability.SeedMoment
