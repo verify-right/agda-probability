@@ -26,6 +26,12 @@ E-sum {n} {K} w g = begin
   sum (λ i → sum (λ k → w i * g k i))  ≈⟨ ∑-comm {n} {K} (λ i k → w i * g k i) ⟩
   sum (λ k → sum (λ i → w i * g k i))  ∎
 
+-- Independent expectations commute (Fubini).
+E-swap : ∀ {n K} (w : Weights n) (v : Weights K) (f : Fin n → Fin K → Carrier) →
+  E w (λ i → E v (f i)) ≈ E v (λ k → E w (λ i → f i k))
+E-swap {n} {K} w v f = trans (E-sum w (λ k i → v k * f i k))
+  (sum-cong-≋ {K} (λ k → E-scale w (v k) (λ i → f i k)))
+
 indicator-∧ : ∀ a b → indicator (a ∧ b) ≈ indicator a * indicator b
 indicator-∧ true b = sym (*-identityˡ _)
 indicator-∧ false b = sym (zeroˡ _)
