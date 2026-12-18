@@ -9,7 +9,7 @@
 -- i.e. the fraction of bad objects is at most |Bd| κ / |Z| when c δ = κ. This is the counting form of the union bound in
 -- atg_11 §6 (random kernel bound): Δs = square-zero operators of rank L, Z = nonzero vectors, Bd = nonzero vectors of
 -- weight ≤ t, κ = 2^{L+H} − 1, |Z| = 2^M − 1, and P is constant by conjugation invariance.
-module Probability.IncidenceBound where
+module Probability.ConstantFibreUnionBound where
 
 open import Data.Nat.Base using (ℕ; _+_; _*_; _≤_)
 import Data.Nat.Properties as NP
