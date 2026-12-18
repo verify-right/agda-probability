@@ -108,6 +108,7 @@ import Probability.SharedCoins
 import Probability.IncidenceBound
 import Probability.ConstantFibreUnionBound
 import Probability.TransitiveUniform
+import Probability.Exchangeable
 
 import Probability.SubsetSelection
 
