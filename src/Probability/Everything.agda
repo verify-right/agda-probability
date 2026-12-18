@@ -106,6 +106,8 @@ import Probability.HypergeometricMoments
 import Probability.SharedCoins
 
 import Probability.IncidenceBound
+import Probability.ConstantFibreUnionBound
+import Probability.TransitiveUniform
 
 import Probability.SubsetSelection
 
