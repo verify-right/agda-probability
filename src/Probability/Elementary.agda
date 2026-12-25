@@ -19,41 +19,9 @@ import Data.Nat.Properties as ℕ
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Probability.FactorialMoments R using (elementary; count)
+open import Probability.FixedWeight using (cons) public
+open import Probability.BinarySums R public
 open import Relation.Binary.Reasoning.Setoid setoid
-
-cons : ∀ {J} → Bool → (Fin J → Bool) → Fin (suc J) → Bool
-cons b s zero = b
-cons b s (suc j) = s j
-
--- Σ over all 2^J masks s : Fin J → Bool.
-masks : ∀ {J} → ((Fin J → Bool) → Carrier) → Carrier
-masks {zero} f = f (λ ())
-masks {suc J} f = masks (λ s → f (cons false s)) + masks (λ s → f (cons true s))
-
-masks-cong : ∀ {J} {f g : (Fin J → Bool) → Carrier} → (∀ s → f s ≈ g s) → masks f ≈ masks g
-masks-cong {zero} h = h _
-masks-cong {suc J} h = +-cong (masks-cong {J} (λ s → h (cons false s))) (masks-cong {J} (λ s → h (cons true s)))
-
-masks-+ : ∀ {J} (f g : (Fin J → Bool) → Carrier) → masks (λ s → f s + g s) ≈ masks f + masks g
-masks-+ {zero} f g = refl
-masks-+ {suc J} f g = trans (+-cong (masks-+ (λ s → f (cons false s)) (λ s → g (cons false s))) (masks-+ (λ s → f (cons true s)) (λ s → g (cons true s)))) (+-assoc-swap _ _ _ _)
-  where
-  +-assoc-swap : ∀ a b c d → (a + b) + (c + d) ≈ (a + c) + (b + d)
-  +-assoc-swap a b c d = begin
-    (a + b) + (c + d) ≈⟨ +-assoc a b (c + d) ⟩
-    a + (b + (c + d)) ≈⟨ +-cong refl (sym (+-assoc b c d)) ⟩
-    a + ((b + c) + d) ≈⟨ +-cong refl (+-cong (+-comm b c) refl) ⟩
-    a + ((c + b) + d) ≈⟨ +-cong refl (+-assoc c b d) ⟩
-    a + (c + (b + d)) ≈⟨ sym (+-assoc a c (b + d)) ⟩
-    (a + c) + (b + d) ∎
-
-masks-scale : ∀ {J} a (f : (Fin J → Bool) → Carrier) → masks (λ s → a * f s) ≈ a * masks f
-masks-scale {zero} a f = refl
-masks-scale {suc J} a f = trans (+-cong (masks-scale a (λ s → f (cons false s))) (masks-scale a (λ s → f (cons true s)))) (sym (distribˡ a _ _))
-
-masks-zero : ∀ {J} → masks {J} (λ _ → 0#) ≈ 0#
-masks-zero {zero} = refl
-masks-zero {suc J} = trans (+-cong (masks-zero {J}) (masks-zero {J})) (+-identityˡ 0#)
 
 -- Π_{j : s j} xⱼ.
 monomial : ∀ {J} → (Fin J → Carrier) → (Fin J → Bool) → Carrier

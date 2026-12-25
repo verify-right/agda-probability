@@ -86,6 +86,7 @@ import Probability.Weights
 import Probability.Work
 import Probability.WordMoments
 import Probability.XorKernel
+import Probability.BinarySums
 import Probability.WordSums
 import Probability.RandomOracleExample
 import Probability.AdjacentShells

@@ -15,19 +15,17 @@ module Probability.WordSums where
 
 open import Data.Nat.Base using (ℕ; zero; suc; _+_)
 import Data.Nat.Properties as NP
+open import Algebra.Properties.CommutativeSemigroup NP.+-commutativeSemigroup using (interchange)
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
 open import Data.Fin.Base using (Fin; zero; suc; punchIn)
 open import Data.Fin.Permutation using (Permutation; _⟨$⟩ʳ_; insert; remove; insert-punchIn; insert-remove)
 open import Data.List.Base using (List; []; _∷_; _++_; map)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong; cong₂)
+open import Probability.BinarySums NP.+-*-commutativeSemiring using (masks; masks-cong; masks-+)
 open import Probability.FixedWeight using (Vector; cons; tail; vectors; count; total; count-total)
 
 private
   variable n : ℕ
-
-  swap : ∀ a b c d → (a + b) + (c + d) ≡ (a + c) + (b + d)
-  swap a b c d = trans (NP.+-assoc a b (c + d)) (trans (cong (a +_) (trans (sym (NP.+-assoc b c d))
-                   (trans (cong (_+ d) (NP.+-comm b c)) (NP.+-assoc c b d)))) (sym (NP.+-assoc a c (b + d))))
 
 -- f gives equal values on pointwise equal words.
 Extensional : (Vector n → ℕ) → Set
@@ -35,19 +33,13 @@ Extensional {n} f = ∀ {u v : Vector n} → (∀ i → u i ≡ v i) → f u ≡
 
 -- Σ_v f(v), splitting on the first coordinate.
 sum : (Vector n → ℕ) → ℕ
-sum {zero} f = f (λ ())
-sum {suc n} f = sum (λ v → f (cons false v)) + sum (λ v → f (cons true v))
+sum = masks
 
 sum-cong : {f g : Vector n → ℕ} → (∀ v → f v ≡ g v) → sum f ≡ sum g
-sum-cong {zero} e = e _
-sum-cong {suc n} e = cong₂ _+_ (sum-cong (λ v → e (cons false v))) (sum-cong (λ v → e (cons true v)))
+sum-cong = masks-cong
 
 sum-+ : (f g : Vector n → ℕ) → sum (λ v → f v + g v) ≡ sum f + sum g
-sum-+ {zero} f g = refl
-sum-+ {suc n} f g = trans (cong₂ _+_ (sum-+ (λ v → f (cons false v)) (λ v → g (cons false v)))
-                                     (sum-+ (λ v → f (cons true v)) (λ v → g (cons true v))))
-                          (swap (sum (λ v → f (cons false v))) (sum (λ v → g (cons false v)))
-                                (sum (λ v → f (cons true v))) (sum (λ v → g (cons true v))))
+sum-+ = masks-+
 
 -- The word that is b at j and u elsewhere.
 insertAt : Fin (suc n) → Bool → Vector n → Vector (suc n)
@@ -74,7 +66,7 @@ sum-at zero f ext = refl
 sum-at {suc n} (suc j) f ext =
   trans (cong₂ _+_ (sum-at j (λ w → f (cons false w)) (ext-cons ext false))
                    (sum-at j (λ w → f (cons true w)) (ext-cons ext true)))
-        (swap (sum (λ u → f (cons false (insertAt j false u)))) (sum (λ u → f (cons false (insertAt j true u))))
+        (interchange (sum (λ u → f (cons false (insertAt j false u)))) (sum (λ u → f (cons false (insertAt j true u))))
               (sum (λ u → f (cons true (insertAt j false u)))) (sum (λ u → f (cons true (insertAt j true u)))))
 
 -- Σ_v f(v ∘ π) = Σ_v f(v).
