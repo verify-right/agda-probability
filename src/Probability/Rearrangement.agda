@@ -12,25 +12,21 @@ open import Data.Nat.Properties
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Fin.Permutation using (Permutation′; _⟨$⟩ʳ_)
 open import Data.Vec.Functional using (Vector)
-open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid using (sum; sum-permute)
+open import Algebra.Properties.CommutativeMonoid.Sum +-0-commutativeMonoid using (sum; sum-permute; ∑-distrib-+)
+open import Algebra.Properties.Semiring.Sum +-*-semiring using (*-distribˡ-sum)
+open import Data.Vec.Functional.Relation.Binary.Pointwise.Properties using (foldr-cong)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; cong)
 open import Probability.CauchySchwarz using (am-gm)
 open import Data.Nat.Tactic.RingSolver using (solve-∀)
 
 sum-mono : ∀ {n} {f g : Vector ℕ n} → (∀ i → f i ≤ g i) → sum f ≤ sum g
-sum-mono {zero} le = ≤-refl
-sum-mono {suc n} {f} {g} le = +-mono-≤ (le zero) (sum-mono {f = λ i → f (suc i)} {g = λ i → g (suc i)} (λ i → le (suc i)))
+sum-mono = foldr-cong {S = _≤_} +-mono-≤ ≤-refl
 
 sum-+ : ∀ {n} (f g : Vector ℕ n) → sum (λ i → f i + g i) ≡ sum f + sum g
-sum-+ {zero} f g = refl
-sum-+ {suc n} f g = trans (cong (f zero + g zero +_) (sum-+ (λ i → f (suc i)) (λ i → g (suc i)))) (+-assoc-swap (f zero) (g zero) _ _)
-  where
-  +-assoc-swap : ∀ a b c d → a + b + (c + d) ≡ a + c + (b + d)
-  +-assoc-swap = solve-∀
+sum-+ = ∑-distrib-+
 
 sum-* : ∀ {n} c (f : Vector ℕ n) → sum (λ i → c * f i) ≡ c * sum f
-sum-* {zero} c f = sym (*-zeroʳ c)
-sum-* {suc n} c f = trans (cong (c * f zero +_) (sum-* c (λ i → f (suc i)))) (sym (*-distribˡ-+ c (f zero) _))
+sum-* c f = sym (*-distribˡ-sum c f)
 
 permuted-product : ∀ {n} (σ : Permutation′ n) (f : Vector ℕ n) →
   sum (λ i → f i * f (σ ⟨$⟩ʳ i)) ≤ sum (λ i → f i * f i)

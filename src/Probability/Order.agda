@@ -13,6 +13,7 @@ open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin; zero; suc)
 open import Data.Bool.Base using (Bool; true; false; _∨_)
 open import Relation.Binary.PropositionalEquality as E using (_≡_)
+open import Data.Vec.Functional.Relation.Binary.Pointwise.Properties using (foldr-cong)
 open import Probability.Weights R
 
 record Ordered ℓ′ : Set (c ⊔ ℓ ⊔ Level.suc ℓ′) where
@@ -35,8 +36,7 @@ module Properties {ℓ′} (O : Ordered ℓ′) where
   Nonneg w = ∀ i → 0# ≤ w i
 
   sum-mono : ∀ {n} {f g : Fin n → Carrier} → (∀ i → f i ≤ g i) → sum f ≤ sum g
-  sum-mono {ℕ.zero} h = ≤-refl
-  sum-mono {ℕ.suc n} h = +-mono (h zero) (sum-mono (λ i → h (suc i)))
+  sum-mono = foldr-cong {S = _≤_} +-mono ≤-refl
 
   -- Monotonicity of expectation.
   E-mono : ∀ {n} {w : Weights n} {f g} → Nonneg w → (∀ i → f i ≤ g i) → E w f ≤ E w g
