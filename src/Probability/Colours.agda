@@ -56,23 +56,11 @@ prod : ∀ {m} → (Fin m → ℕ) → ℕ
 prod {zero} f = 1
 prod {suc m} f = f zero * prod (λ c → f (suc c))
 
-every : ∀ {m} → (Fin m → Bool) → Bool
-every {zero} p = true
-every {suc m} p = p zero ∧ every (λ c → p (suc c))
+open import Algebra.FinQuantifier public using () renaming (all to every; all-cong to every-cong; all-false to every-false)
 
 prod-cong : ∀ {m} {f g : Fin m → ℕ} → (∀ c → f c ≡ g c) → prod f ≡ prod g
 prod-cong {zero} e = refl
 prod-cong {suc m} e = cong₂ _*_ (e zero) (prod-cong (λ c → e (suc c)))
-
-every-cong : ∀ {m} {p q : Fin m → Bool} → (∀ c → p c ≡ q c) → every p ≡ every q
-every-cong {zero} e = refl
-every-cong {suc m} e = cong₂ _∧_ (e zero) (every-cong (λ c → e (suc c)))
-
-every-false : ∀ {m} (p : Fin m → Bool) c → p c ≡ false → every p ≡ false
-every-false p zero e rewrite e = refl
-every-false p (suc c) e with p zero
-... | true = every-false (λ c → p (suc c)) c e
-... | false = refl
 
 -- Pascal's rule at one index: if f = g = h away from c₀ and
 -- f(c₀) = g(c₀) + h(c₀), then Π f = Π g + Π h.

@@ -71,9 +71,7 @@ module Properties {ℓ′} (O : Ordered ℓ′) where
     (≤-reflexive (E-+ w (λ i → indicator (f i)) (λ i → indicator (g i))))
 
   -- Pr[∃k. Aₖ] ≤ Σₖ Pr[Aₖ] for finitely many events.
-  any : ∀ {K} → (Fin K → Bool) → Bool
-  any {ℕ.zero} a = false
-  any {ℕ.suc K} a = a zero ∨ any (λ k → a (suc k))
+  open import Algebra.FinQuantifier public using (any)
 
   union-bound-many : ∀ {K n} {w : Weights n} (A : Fin K → Fin n → Bool) → Nonneg w →
     Pr w (λ i → any (λ k → A k i)) ≤ sum (λ k → Pr w (A k))
