@@ -82,12 +82,23 @@ push-* {n} f r w j = trans (sum-cong-≋ {n} (λ i → trans (sym (*-assoc _ _ _
 point : ∀ (a : Fin n) (g : Fin n → Carrier) → sum (λ j → [ does (a ≟ j) ] * g j) ≈ g a
 point {n} a g = trans (sum-cong-≋ {n} (λ j → *-congʳ (reflexive (E.sym (I-[] a j))))) (E-pure a g)
 
+[]-sym : ∀ (i j : Fin n) → [ does (i ≟ j) ] ≡ [ does (j ≟ i) ]
+[]-sym i j = E.cong [_] (does-⇔ (mk⇔ E.sym E.sym) (i ≟ j) (j ≟ i))
+
+-- Σ_i [i = a] · g i = g a and Σ_i g i · [i = a] = g a.
+pointˡ : ∀ (a : Fin n) (g : Fin n → Carrier) → sum (λ i → [ does (i ≟ a) ] * g i) ≈ g a
+pointˡ {n} a g = trans (sum-cong-≋ {n} (λ i → *-congʳ (reflexive ([]-sym i a)))) (point a g)
+
+pointʳ : ∀ (a : Fin n) (g : Fin n → Carrier) → sum (λ i → g i * [ does (i ≟ a) ]) ≈ g a
+pointʳ {n} a g = trans (sum-cong-≋ {n} (λ i → *-comm _ _)) (pointˡ a g)
+
+-- Σ_j [a = j] = 1.
+point-total : ∀ (a : Fin n) → sum (λ j → [ does (a ≟ j) ]) ≈ 1#
+point-total {n} a = trans (sum-cong-≋ {n} (λ j → sym (*-identityʳ _))) (point a (λ _ → 1#))
+
 -- The point mass at i goes to the point mass at f i.
 push-point : ∀ (f : Fin n → Fin m) i → push f (λ t → [ does (t ≟ i) ]) ≈ʷ (λ j → [ does (f i ≟ j) ])
-push-point {n} f i j = trans (sum-cong-≋ {n} (λ t → trans (*-comm _ _) (*-congʳ (reflexive (flip t))))) (point i (λ t → [ does (f t ≟ j) ]))
-  where
-  flip : ∀ t → [ does (t ≟ i) ] ≡ [ does (i ≟ t) ]
-  flip t = E.cong [_] (does-⇔ (mk⇔ E.sym E.sym) (t ≟ i) (i ≟ t))
+push-point f i j = pointʳ i (λ t → [ does (f t ≟ j) ])
 
 ------------------------------------------------------------------------
 -- Functoriality

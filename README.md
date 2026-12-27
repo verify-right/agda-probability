@@ -20,7 +20,7 @@ A finite measure on $\{0,\dots,n-1\}$ is a weight vector $w:\mathrm{Fin}\,n\to R
 | `E-permute` | invariance under a permutation of outcomes | stdlib `sum-permute` |
 | `E₂-⊗`, `first-⊗` | product weights and marginals | |
 
-[Probability/FibreSum.agda](src/Probability/FibreSum.agda) writes the pushforward along $f$ as the fibre sum $(f_+w)(j)=\sum_{f(i)=j}w(i)$. It is functorial (`push-id`, `push-∘`) and keeps the total (`push-total`). It also satisfies the projection formula $f_+(f^*a\cdot w)=a\cdot f_+w$ (`projection`) and commutes with pullback, $q_+(p^*w)=g^*(f_+w)$ (`beck-chevalley`).
+[Probability/FibreSum.agda](src/Probability/FibreSum.agda) writes the pushforward along $f$ as the fibre sum $(f_+w)(j)=\sum_{f(i)=j}w(i)$. It is functorial (`push-id`, `push-∘`) and keeps the total (`push-total`). It also satisfies the projection formula $f_+(f^*a\cdot w)=a\cdot f_+w$ (`projection`) and commutes with pullback, $q_+(p^*w)=g^*(f_+w)$ (`beck-chevalley`). The lemmas `point`, `pointˡ`, `pointʳ` and `point-total` say that $[a=j]$ selects one term of a sum.
 
 [Probability/Order.agda](src/Probability/Order.agda) assumes only an order compatible with $+$ and with multiplication by nonnegative elements (`Ordered`), so its results hold for both counts and probabilities: `E-mono`, `Pr-mono`, `union-bound` ($\Pr[A\lor B]\le\Pr[A]+\Pr[B]$), `union-bound-many` ($\Pr[\exists k.A_k]\le\sum_k\Pr[A_k]$), Markov's inequality `markov` in the form $a\cdot\Pr[A]\le E[f]$ when $f\ge0$ and $f\ge a$ on $A$, and `E-upper`: $E_w[f]\le M$ when $w$ is a probability law and $f\le M$. None of them assumes independence. With $w$ the law of the weight of a noise vector and $f$ the failure probability given that weight, `E-upper` bounds the failure probability by the maximum over all weights in the support. Bounding it by the value at the largest weight instead needs monotonicity, which can fail; agda-hqc `HQC.CompressionCounterexamples.Proposition6` gives an instance.
 
@@ -185,7 +185,7 @@ So for $v$ uniform among vectors of weight $b$, $\Pr[\lvert A\cap v\rvert=j]=\bi
 
 ## Matrices
 
-[Matrix/Base.agda](src/Matrix/Base.agda) represents an $m\times n$ matrix over a semiring as a function `Fin m → Fin n → Carrier`, with entrywise equality `_≋_`, the product `_·_`, the identity `I` (Kronecker delta by recursion on both indices) and the transpose. `·-assoc`, `·-identityˡ` and `·-identityʳ` are the monoid laws of the product; the proofs use the standard library's `∑-comm` and `*-distribˡ-sum`. [Matrix/Ring.agda](src/Matrix/Ring.agda) adds `sum-neg` for rings. Kernels are matrices, so the monad laws of `_>>=_` are these laws.
+[Matrix/Base.agda](src/Matrix/Base.agda) represents an $m\times n$ matrix over a semiring as a function `Fin m → Fin n → Carrier`, with entrywise equality `_≋_`, the product `_·_`, the identity `I` (Kronecker delta by recursion on both indices) and the transpose. `·-assoc`, `·-identityˡ` and `·-identityʳ` are the monoid laws of the product; the proofs use the standard library's `∑-comm` and `*-distribˡ-sum`. [Matrix/Ring.agda](src/Matrix/Ring.agda) adds `sum-neg` for rings. Kernels are matrices, so the monad laws of `_>>=_` are these laws. [Matrix/Identity.agda](src/Matrix/Identity.agda) proves that `I` is symmetric (`I-sym`), so that it also selects from the other index: $\sum_i\delta_{ij}f_i=f_j$ (`delta-leftᵀ`).
 
 ## Verification
 
