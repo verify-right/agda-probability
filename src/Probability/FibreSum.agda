@@ -15,6 +15,9 @@
 --                           p |        | g
 --                             X --f--> Z
 -- where f*a = a ∘ f. The pullback is given by its elements (`Pullback`).
+-- Up to `push-fold` this is `Algebra.FibreFold.push` for the additive monoid;
+-- `fibre-cong` and `beck-chevalley` hold for every commutative monoid and come
+-- from there. `regroup` and `projection` use distributivity.
 --
 -- For natural-number weights w i = |A i|, push f w j is the cardinality of
 -- the left Kan extension of the family A along f between discrete categories,
@@ -31,14 +34,14 @@ open import Data.Nat.Base using (ℕ)
 open import Data.Fin.Base using (Fin)
 open import Data.Fin.Properties using (_≟_)
 open import Data.Bool.Base using (Bool; true; false; if_then_else_)
-open import Data.Product.Base using (Σ; _×_; _,_)
-open import Data.Empty using (⊥-elim)
 open import Function.Base using (_∘_)
 open import Function.Bundles using (mk⇔)
-open import Relation.Nullary.Decidable using (does; yes; no; does-⇔)
+open import Relation.Nullary.Decidable using (does; does-⇔)
 open import Relation.Binary.PropositionalEquality as E using (_≡_)
-open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋; sum-replicate-zero; *-distribˡ-sum; ∑-distrib-+)
+open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋; *-distribˡ-sum; ∑-distrib-+)
 open import Probability.Weights R as W using (Weights; _≈ʷ_; I; I-decide; E-map; E-cong; E-pure; map; map-∘; bind-unit)
+import Algebra.FibreFold +-commutativeMonoid as Fold
+open import Algebra.FibreFold.Pullback public using (Pullback; module Pullback; transpose)
 
 [_] : Bool → Carrier
 [ b ] = if b then 1# else 0#
@@ -59,14 +62,16 @@ push f w j = sum (λ i → [ does (f i ≟ j) ] * w i)
 push-map : ∀ (f : Fin n → Fin m) w → push f w ≈ʷ map f w
 push-map {n} f w j = sum-cong-≋ {n} (λ i → trans (*-comm _ _) (*-congˡ (reflexive (E.sym (I-[] (f i) j)))))
 
+push-fold : ∀ (f : Fin n → Fin m) w → push f w ≈ʷ Fold.push f w
+push-fold {n} f w j = sum-cong-≋ {n} (λ i → keep (does (f i ≟ j)) (w i))
+  where
+  keep : ∀ b x → [ b ] * x ≈ Fold.when b x
+  keep true  x = *-identityˡ x
+  keep false x = zeroˡ x
+
 -- Weights that agree on the fibre over j have the same fibre sum at j.
 fibre-cong : ∀ (f : Fin n → Fin m) {w v : Weights n} j → (∀ i → f i ≡ j → w i ≈ v i) → push f w j ≈ push f v j
-fibre-cong {n} f {w} {v} j e = sum-cong-≋ {n} term
-  where
-  term : ∀ i → [ does (f i ≟ j) ] * w i ≈ [ does (f i ≟ j) ] * v i
-  term i with f i ≟ j
-  ... | yes fi≡j = *-congˡ (e i fi≡j)
-  ... | no _ = trans (zeroˡ _) (sym (zeroˡ _))
+fibre-cong f {w} {v} j e = trans (push-fold f w j) (trans (Fold.fibre-cong f j e) (sym (push-fold f v j)))
 
 push-cong : ∀ (f : Fin n → Fin m) {w v} → w ≈ʷ v → push f w ≈ʷ push f v
 push-cong f e j = fibre-cong f j (λ i _ → e i)
@@ -127,39 +132,14 @@ projection f a w j = trans (fibre-cong f j (λ i e → *-congʳ (reflexive (E.co
 ------------------------------------------------------------------------
 -- Base change
 
-record Pullback {n m k l} (p : Fin l → Fin n) (q : Fin l → Fin m)
-                (f : Fin n → Fin k) (g : Fin m → Fin k) : Set where
-  field
-    commutes : ∀ t → f (p t) ≡ g (q t)
-    lift     : ∀ x y → f x ≡ g y → Σ (Fin l) λ t → p t ≡ x × q t ≡ y
-    unique   : ∀ {s t} → p s ≡ p t → q s ≡ q t → s ≡ t
-
 module _ {n m k l} {p : Fin l → Fin n} {q : Fin l → Fin m} {f : Fin n → Fin k} {g : Fin m → Fin k}
          (P : Pullback p q f g) where
-  open Pullback P
-
-  -- The number of t over (x , y) is 1 if f x = g y, and 0 otherwise.
-  over : ∀ x y → push p (λ t → [ does (q t ≟ y) ]) x ≈ [ does (f x ≟ g y) ]
-  over x y with f x ≟ g y
-  ... | yes e with lift x y e
-  ...   | s , E.refl , E.refl = trans (sum-cong-≋ {l} only-s) (point s (λ _ → 1#))
-    where
-    only-s : ∀ t → [ does (p t ≟ p s) ] * [ does (q t ≟ q s) ] ≈ [ does (s ≟ t) ] * 1#
-    only-s t with p t ≟ p s | q t ≟ q s | s ≟ t
-    ... | yes _  | yes _  | yes _ = refl
-    ... | yes e₁ | yes e₂ | no s≢t = ⊥-elim (s≢t (E.sym (unique e₁ e₂)))
-    ... | yes _  | no ≢   | yes E.refl = ⊥-elim (≢ E.refl)
-    ... | yes _  | no _   | no _ = trans (zeroʳ _) (sym (zeroˡ _))
-    ... | no ≢   | _      | yes E.refl = ⊥-elim (≢ E.refl)
-    ... | no _   | _      | no _ = trans (zeroˡ _) (sym (zeroˡ _))
-  over x y | no ≢ = trans (sum-cong-≋ {l} none) (sum-replicate-zero l)
-    where
-    none : ∀ t → [ does (p t ≟ x) ] * [ does (q t ≟ y) ] ≈ 0#
-    none t with p t ≟ x | q t ≟ y
-    ... | yes E.refl | yes E.refl = ⊥-elim (≢ (commutes t))
-    ... | yes _ | no _ = zeroʳ _
-    ... | no _  | _ = zeroˡ _
 
   beck-chevalley : ∀ w → push q (w ∘ p) ≈ʷ push f w ∘ g
-  beck-chevalley w y = trans (sym (regroup p (λ t → [ does (q t ≟ y) ]) w))
-    (sum-cong-≋ {n} (λ x → *-congʳ (over x y)))
+  beck-chevalley w y = trans (push-fold q (w ∘ p) y) (trans (Fold.beck-chevalley P w y) (sym (push-fold f w (g y))))
+
+-- The number of t over (x , y) is 1 if f x = g y, and 0 otherwise.
+over : ∀ {n m k l} {p : Fin l → Fin n} {q : Fin l → Fin m} {f : Fin n → Fin k} {g : Fin m → Fin k} → Pullback p q f g →
+  ∀ x y → push p (λ t → [ does (q t ≟ y) ]) x ≈ [ does (f x ≟ g y) ]
+over {f = f} {g} P x y = trans (beck-chevalley (transpose P) (λ z → [ does (z ≟ y) ]) x)
+  (trans (push-point g y (f x)) (reflexive ([]-sym (g y) (f x))))
