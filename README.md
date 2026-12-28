@@ -222,3 +222,12 @@ checks every module.
 ## Provenance
 
 The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
+
+## Product measures and sampling without replacement
+
+| Module | Result |
+|---|---|
+| [`Probability.ProductMoments`](src/Probability/ProductMoments.agda), [`Probability.ProductChebyshev`](src/Probability/ProductChebyshev.agda) | Moments, variance and Chebyshev's inequality for a product measure on subsets, in integers without division. |
+| [`Arithmetic.HypergeometricChernoff`](src/Arithmetic/HypergeometricChernoff.agda) | Chernoff-type bounds for sampling without replacement, in integers. |
+| [`Arithmetic.GeometricSizing`](src/Arithmetic/GeometricSizing.agda) | Upper bounds for Σ (2i+1)^e x^(2i+1), e = 0, 1, 2, with denominators cleared. |
+| [`Arithmetic.CubeBasics`](src/Arithmetic/CubeBasics.agda) | The Boolean cube: coordinate flips, edges and Hamming distance. |
