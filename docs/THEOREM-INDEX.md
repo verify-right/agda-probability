@@ -132,3 +132,14 @@ Origin: the Lean code, paper or textbook cited in the comments of the module. A 
 | [`Probability.Work`](../src/Probability/Work.agda) | Expected work of repeated independent trials, without series. `geo : ℕ → ℕ → ℕ → ℕ`; `geometric : ∀ s f n → s * geo f (s + f) n + f ^ n ≡ (s + f) ^ n`; `work-bound : ∀ s f c n → s * (c * geo f (s + f) n) ≤ c * (s + f) ^ n`; `stages` |  |
 | [`Probability.XorKernel`](../src/Probability/XorKernel.agda) | Adding independent uniform fixed-weight noise: the exact weight kernel. `xor-kernel` |  |
 | [`Probability.XorMixture`](../src/Probability/XorMixture.agda) | A fresh uniform shell may be XORed with an arbitrary finite weighted law. `weighted-kernel` |  |
+
+## Counting and product measures
+
+| Module | Result | Origin |
+|---|---|---|
+| [`Arithmetic.FilteredLength`](../src/Arithmetic/FilteredLength.agda) | The number of list elements that satisfy a decidable predicate: `length-filter-++`, `length-filter-map`, `length-filter-cong`, `length-filter-none`. |  |
+| [`Arithmetic.IntegerAtLeastOne`](../src/Arithmetic/IntegerAtLeastOne.agda) | Integers that are at least 1 are closed under products (`1≤*`). |  |
+| [`Probability.ProductWindow`](../src/Probability/ProductWindow.agda) | `window-lower` (Lemma 14, cleared): for weights `ds` and nonnegative `us`, `vs` with `1 ≤ Z`, `1 ≤ t`, `4V ≤ t²Z²`, `L·Z + t·Z ≤ A`, `A + t·Z ≤ H·Z`, `0 ≤ Ls`, `0 ≤ cap` and `Ls·ω(S) ≤ cap` whenever `L ≤ w(S)`: `3·Z·Ls ≤ 4·cap·cnt H ds`, where `cnt H ds` counts the subsets with `w(S) ≤ H`. Proof by Chebyshev (`Probability.ProductChebyshev`). |  |
+| [`Arithmetic.EnergyCounting`](../src/Arithmetic/EnergyCounting.agda) | `count : List ℕ → ℕ → ℕ` (states of weight ≤ e on given weights) and `count-bound : p ≤ r → count ws e * p ^ e * denom p r ws ≤ r ^ e * numer p r ws`, the finite Chernoff bound at rational tilt p/r. Statement hint: `exists_rank_levelTerm_le` (abc-lean `FermionSplit.lean`). |  |
+| [`Arithmetic.ListCardinality`](../src/Arithmetic/ListCardinality.agda) | Cardinality of finite sets presented as duplicate-free lists. `length-⊆ : ∀ {xs ys : List A} → Unique xs → (∀ {z} → z ∈ xs → z ∈ ys) → length xs ≤ length ys`; `length-inj : ∀ {f : A → B} {xs ys} → (∀ {x y} → f x ≡ f y → x ≡ y) → Unique xs → (∀ {z} → z ∈ xs → f z ∈ ys) → length xs ≤ length ys`; `tuples : ∀ {m} → Vec (List A) m → List (Vec A m)` |  |
+| [`Arithmetic.SubsetSums`](../src/Arithmetic/SubsetSums.agda) | Subset sums as a list, and `EnergyCounting.count` as a filtered length. `count-subW : ∀ ws e → count ws e ≡ length (filter (λ x → x ≤? e) (subW ws))`; `subW-++ : ∀ ws vs → subW (ws ++ vs) ≡ sumset (subW ws) (subW vs)` |  |

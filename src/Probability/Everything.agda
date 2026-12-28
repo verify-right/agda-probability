@@ -129,3 +129,9 @@ import Probability.ConditionalParity
 import Probability.ConditionalParityPermutation
 import Probability.ConditionalWord
 import Probability.FilteredParity
+import Arithmetic.EnergyCounting
+import Arithmetic.FilteredLength
+import Arithmetic.IntegerAtLeastOne
+import Arithmetic.ListCardinality
+import Arithmetic.SubsetSums
+import Probability.ProductWindow
