@@ -197,7 +197,7 @@ checks every module.
 
 ## Design decisions
 
-- **Matrices live here.** Kernels are matrices, and `Matrix.Base` and `Matrix.Ring` need only the standard library. They moved here unchanged, with the same module names. agda-math, which builds integer normal forms and lattice reduction on these matrices, now depends on this library. Copying the modules would duplicate the matrix laws, and a separate matrix library is a repository split that has not been decided.
+- **Matrices live here.** Kernels are matrices, and `Matrix.Base` and `Matrix.Ring` need only the standard library. agda-math, which builds integer normal forms and lattice reduction on these matrices, depends on this library. Copying the modules would duplicate the matrix laws, and a separate matrix library is a repository split that has not been decided.
 - **Weights, not distributions, are primitive.** Expectation, bind and the order bounds hold for any (ordered) commutative semiring. So one proof serves counting with ℕ and probability with ℚ. Normalization is a separate record (`Probability.Rational.Distribution`).
 - **Events are Boolean-valued.** `Pr w A = E w (indicator ∘ A)` keeps events decidable and computable.
 
@@ -219,9 +219,9 @@ checks every module.
 [Probability/Work.agda](src/Probability/Work.agda): for trials succeeding in $s$ of $N=s+f$ cases, run until the first success but at most $n$ times, `geometric` proves $s\sum_{t<n}f^tN^{n-1-t}+f^n=N^n$, the integer form of $\theta\sum_{t<n}(1-\theta)^t=1-(1-\theta)^n$. Hence the expected cost of at most $n$ trials of cost $c$ is at most $c/\theta$ (`work-bound`), and all $n$ trials fail with probability $(1-\theta)^n$. Finite truncations replace the infinite sum of `PQSB.expectedWork_eq` (PQSB, `pqsb-lean/PQSB/Work.lean`).
 [Probability/Multiset.agda](src/Probability/Multiset.agda): lists with equal multiplicities have equal totals (`reorder`, `reorder-count`), so sums are invariant under any reordering. Corollaries: reindexing along a map (`reorder-map`), two enumerations of a type (`enumeration`), and transport along a bijection between enumerated types (`bijection`), the finite counterpart of Mathlib's `Finset.sum_bij`.
 
-## Provenance
+## Origins
 
-The modules were written in agda-math on branch `finite-probability`, in commits f21c346, 455a073, b989686 and 58240c9 (base 086ad5a). `Matrix.Base` comes from agda-math a83b5d3. They were moved here without changes to their proofs.
+Lean code, papers and textbooks behind each module are in the Origin column of the [theorem index](docs/THEOREM-INDEX.md).
 
 ## Product measures and sampling without replacement
 
