@@ -15,6 +15,13 @@
 --                           p |        | g
 --                             X --f--> Z
 -- where f*a = a ∘ f. The pullback is given by its elements (`Pullback`).
+--   `group`               Σ_i Σ_j w i · r (f i) j = Σ_k push f w k · Σ_j r k j
+--   `by-key`              Σ_i h (f i) = Σ_k #{i | f i = k} · h k
+--   `product-table`       Σ_i Σ_j Σ_k a i k · b j k = Σ_k (Σ_i a i k) · (Σ_j b j k)
+--   `join`                Σ_{f i = g j} u i · v j = Σ_k push f u k · push g v k
+--   `join-pullback`       the same sum over the elements of a pullback
+-- `join` is the join of two tables on a common key: summing each table by key
+-- first gives the same total as testing every pair.
 -- Up to `push-fold` this is `Algebra.FibreFold.push` for the additive monoid;
 -- `fibre-cong` and `beck-chevalley` hold for every commutative monoid and come
 -- from there. `regroup` and `projection` use distributivity.
@@ -25,7 +32,9 @@
 -- References: S. Mac Lane, Categories for the Working Mathematician, 2nd ed.,
 -- §X.3 (pointwise Kan extensions); F. W. Lawvere, "Equality in hyperdoctrines
 -- and comprehension schema as an adjoint functor", 1970 (the projection
--- formula, there Frobenius reciprocity, and the Beck condition).
+-- formula, there Frobenius reciprocity, and the Beck condition); J. Gibbons,
+-- F. Henglein, R. Hinze, N. Wu, "Relational algebra by way of adjunctions",
+-- 2018, https://doi.org/10.1145/3236781 (joins by grouping on the key).
 open import Algebra.Bundles using (CommutativeSemiring)
 module Probability.FibreSum {c ℓ} (R : CommutativeSemiring c ℓ) where
 
@@ -38,7 +47,8 @@ open import Function.Base using (_∘_)
 open import Function.Bundles using (mk⇔)
 open import Relation.Nullary.Decidable using (does; does-⇔)
 open import Relation.Binary.PropositionalEquality as E using (_≡_)
-open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋; *-distribˡ-sum; ∑-distrib-+)
+open import Algebra.Properties.CommutativeSemigroup *-commutativeSemigroup using (x∙yz≈y∙xz)
+open import Algebra.Properties.Semiring.Sum semiring using (sum; sum-cong-≋; ∑-comm; *-distribˡ-sum; *-distribʳ-sum; ∑-distrib-+)
 open import Probability.Weights R as W using (Weights; _≈ʷ_; I; I-decide; E-map; E-cong; E-pure; map; map-∘; bind-unit)
 import Algebra.FibreFold +-commutativeMonoid as Fold
 open import Algebra.FibreFold.Pullback public using (Pullback; module Pullback; transpose)
@@ -130,6 +140,35 @@ projection : ∀ (f : Fin n → Fin m) (a : Fin m → Carrier) (w : Weights n) �
 projection f a w j = trans (fibre-cong f j (λ i e → *-congʳ (reflexive (E.cong a e)))) (push-* f (a j) w j)
 
 ------------------------------------------------------------------------
+-- Double sums grouped by a key
+
+-- Σ_i Σ_j u i · v j = (Σ u) · (Σ v).
+sum-product : ∀ (u : Weights n) (v : Weights m) → sum (λ i → sum (λ j → u i * v j)) ≈ sum u * sum v
+sum-product {n} u v = trans (sum-cong-≋ {n} (λ i → sym (*-distribˡ-sum (u i) v))) (sym (*-distribʳ-sum (sum v) u))
+
+-- The inner sum depends on i only through the key f i.
+group : ∀ (f : Fin n → Fin k) (w : Weights n) (r : Fin k → Weights m) →
+  sum (λ i → sum (λ j → w i * r (f i) j)) ≈ sum (λ z → push f w z * sum (r z))
+group {n} f w r = trans (sum-cong-≋ {n} (λ i → sym (*-distribˡ-sum (w i) (r (f i))))) (sym (regroup f w (λ z → sum (r z))))
+
+by-key : ∀ (f : Fin n → Fin k) (h : Fin k → Carrier) →
+  sum (h ∘ f) ≈ sum (λ z → sum (λ i → [ does (f i ≟ z) ]) * h z)
+by-key {n} {k} f h = trans (sum-cong-≋ {n} (λ _ → sym (*-identityˡ _))) (trans (sym (regroup f (λ _ → 1#) h))
+  (sum-cong-≋ {k} (λ _ → *-congʳ (sum-cong-≋ {n} (λ _ → *-identityʳ _)))))
+
+product-table : ∀ (a : Fin n → Weights k) (b : Fin m → Weights k) →
+  sum (λ i → sum (λ j → sum (λ z → a i z * b j z))) ≈ sum (λ z → sum (λ i → a i z) * sum (λ j → b j z))
+product-table {n} {k} {m} a b = trans (sum-cong-≋ {n} (λ i → ∑-comm (λ j z → a i z * b j z)))
+  (trans (∑-comm (λ i z → sum (λ j → a i z * b j z))) (sum-cong-≋ {k} (λ z → sum-product (λ i → a i z) (λ j → b j z))))
+
+join : ∀ (f : Fin n → Fin k) (g : Fin m → Fin k) u v →
+  sum (λ i → sum (λ j → [ does (f i ≟ g j) ] * (u i * v j))) ≈ sum (λ z → push f u z * push g v z)
+join {n} {k} {m} f g u v = trans (sum-cong-≋ {n} (λ i → sum-cong-≋ {m} (λ j → move i j))) (group f u (λ z j → [ does (g j ≟ z) ] * v j))
+  where
+  move : ∀ i j → [ does (f i ≟ g j) ] * (u i * v j) ≈ u i * ([ does (g j ≟ f i) ] * v j)
+  move i j = trans (x∙yz≈y∙xz _ _ _) (*-congˡ (*-congʳ (reflexive ([]-sym (f i) (g j)))))
+
+------------------------------------------------------------------------
 -- Base change
 
 module _ {n m k l} {p : Fin l → Fin n} {q : Fin l → Fin m} {f : Fin n → Fin k} {g : Fin m → Fin k}
@@ -137,6 +176,12 @@ module _ {n m k l} {p : Fin l → Fin n} {q : Fin l → Fin m} {f : Fin n → Fi
 
   beck-chevalley : ∀ w → push q (w ∘ p) ≈ʷ push f w ∘ g
   beck-chevalley w y = trans (push-fold q (w ∘ p) y) (trans (Fold.beck-chevalley P w y) (sym (push-fold f w (g y))))
+
+  join-pullback : ∀ (u : Weights n) (v : Weights m) →
+    sum (λ t → u (p t) * v (q t)) ≈ sum (λ z → push f u z * push g v z)
+  join-pullback u v = trans (sym (regroup q (u ∘ p) v))
+    (trans (sum-cong-≋ {m} (λ y → trans (*-congʳ (beck-chevalley u y)) (*-comm _ _)))
+    (trans (sym (regroup g v (push f u))) (sum-cong-≋ {k} (λ _ → *-comm _ _))))
 
 -- The number of t over (x , y) is 1 if f x = g y, and 0 otherwise.
 over : ∀ {n m k l} {p : Fin l → Fin n} {q : Fin l → Fin m} {f : Fin n → Fin k} {g : Fin m → Fin k} → Pullback p q f g →
