@@ -49,6 +49,8 @@ open import Relation.Nullary.Decidable using (Dec; yes; no; does; map′)
 open import Relation.Nullary.Negation using (¬_)
 import Relation.Binary.PropositionalEquality as P
 open P using (_≡_; refl; sym; trans; cong; cong₂)
+open import Algebra.WordSum using (IsWordSum)
+import Algebra.WordProduct NP.+-*-semiring as WordProduct
 open import Probability.FixedWeight using (count; count-cong; count-map; count-++; count-total; count-none; total; total-cong; total-+)
 open import Probability.ListTotals using (total-++; total-map; total-gated; total-gated-constant; total-scale)
 open import Probability.Counting using (E)
@@ -409,23 +411,17 @@ module _ {ℓ} {S : Setoid 0ℓ ℓ} (FS : Finite S) where
   -- Π_{j<k} g_j(v_j) sums to Π_{j<k} Σ_x g_j(x): coordinates of a uniform
   -- vector are independent.
   product : ∀ {k} → (Fin k → ℕ) → ℕ
-  product {zero} h = 1
-  product {suc k} h = h F.zero * product (h ∘ F.suc)
+  product = WordProduct.∏
+
+  -- `sum (vectors k)` follows the rules of a word sum (`Algebra.WordSum`), so the general law applies.
+  vectors-rules : IsWordSum (P.setoid ℕ) [] _∷_ (λ _ → FS.sum) (λ k → sum (vectors k))
+  vectors-rules = record { at-nil = λ g → NP.+-identityʳ (g []) ; at-cons = sum-cons }
 
   sum-product : ∀ k (g : Fin k → S.Carrier → ℕ) →
     sum (vectors k) (λ v → product (λ j → g j (Data.Vec.Base.lookup v j))) ≡ product (λ j → FS.sum (g j))
-  sum-product zero g = refl
-  sum-product (suc k) g = begin
-    sum (vectors (suc k)) (λ v → product (λ j → g j (Data.Vec.Base.lookup v j)))
-      ≡⟨ sum-cons k _ ⟩
-    FS.sum (λ x → sum (vectors k) (λ v → g F.zero x * product (λ j → g (F.suc j) (Data.Vec.Base.lookup v j))))
-      ≡⟨ FS.sum-cong (λ x → total-scale (g F.zero x) _ (elements (vectors k))) ⟩
-    FS.sum (λ x → g F.zero x * sum (vectors k) (λ v → product (λ j → g (F.suc j) (Data.Vec.Base.lookup v j))))
-      ≡⟨ FS.sum-cong (λ x → cong (g F.zero x *_) (sum-product k (g ∘ F.suc))) ⟩
-    FS.sum (λ x → g F.zero x * product (λ j → FS.sum (g (F.suc j))))
-      ≡⟨ total-scaleʳ (product (λ j → FS.sum (g (F.suc j)))) (g F.zero) FS.elements ⟩
-    FS.sum (g F.zero) * product (λ j → FS.sum (g (F.suc j))) ∎
-    where open P.≡-Reasoning
+  sum-product = WordProduct.sum-product vectors-rules FS.sum-cong
+    (λ c g → sym (total-scale c g FS.elements)) (λ c g → sym (total-scaleʳ c g FS.elements))
+    (λ g v → product (λ j → g j (Data.Vec.Base.lookup v j))) (λ _ → refl) (λ _ _ _ → refl)
 
 -- Vectors under propositional equality.
 vectors≡ : ∀ {A : Set} → Finite (P.setoid A) → ∀ k → Finite (P.setoid (Vec A k))
